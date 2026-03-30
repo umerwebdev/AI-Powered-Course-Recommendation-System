@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Platform Comparator — SmartCourse AI</title>
+  <meta name="description"
+    content="Compare course results from YouTube vs Coursera side by side. Find which platform offers the best content for your learning goal." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../css/custom.css" />
+  <style>
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    /* VS divider */
+    .vs-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent, rgba(37, 99, 235, 0.4), transparent);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .vs-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--blue-900);
+      border: 1.5px solid rgba(37, 99, 235, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--blue-200);
+      z-index: 5;
+      box-shadow: 0 0 20px rgba(37, 99, 235, 0.2);
+    }
+
+    /* Platform header bars */
+    .platform-bar-youtube {
+      background: linear-gradient(90deg, rgba(255, 0, 0, 0.15), rgba(255, 0, 0, 0.05));
+      border-bottom: 1px solid rgba(255, 0, 0, 0.2);
+    }
+
+    .platform-bar-coursera {
+      background: linear-gradient(90deg, rgba(0, 86, 210, 0.15), rgba(0, 86, 210, 0.05));
+      border-bottom: 1px solid rgba(0, 86, 210, 0.2);
+    }
+
+    .platform-bar-udemy {
+      background: linear-gradient(90deg, rgba(167, 51, 231, 0.15), rgba(167, 51, 231, 0.05));
+      border-bottom: 1px solid rgba(167, 51, 231, 0.2);
+    }
+
+    .platform-bar-edx {
+      background: linear-gradient(90deg, rgba(2, 158, 87, 0.15), rgba(2, 158, 87, 0.05));
+      border-bottom: 1px solid rgba(2, 158, 87, 0.2);
+    }
+
+    /* Winner highlight */
+    .course-card.winner {
+      border-color: rgba(251, 191, 36, 0.45) !important;
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.1) !important;
+    }
+
+    .winner-crown {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.4rem;
+      filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.6));
+      animation: float 2s ease-in-out infinite;
+    }
+
+    /* Attribute row in comparison table */
+    .attr-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(37, 99, 235, 0.08);
+    }
+
+    .attr-row:last-child {
+      border-bottom: none;
+    }
+
+    .attr-val {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .attr-label {
+      text-align: center;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .attr-best {
+      color: #6ee7b7;
+    }
+
+    /* Search spinner */
+    .mini-ring {
+      width: 32px;
+      height: 32px;
+      border: 2px solid rgba(37, 99, 235, 0.15);
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .platform-selector-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(37, 99, 235, 0.18);
+      background: rgba(10, 22, 40, 0.6);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      user-select: none;
+      min-width: 90px;
+    }
+
+    .platform-selector-btn.active-left {
+      border-color: rgba(255, 0, 0, 0.4);
+      background: rgba(255, 0, 0, 0.08);
+      box-shadow: 0 0 20px rgba(255, 0, 0, 0.1);
+    }
+
+    .platform-selector-btn.active-right {
+      border-color: rgba(0, 86, 210, 0.4);
+      background: rgba(0, 86, 210, 0.08);
+      box-shadow: 0 0 20px rgba(0, 86, 210, 0.1);
+    }
+
+    .platform-selector-btn.active-left2 {
+      border-color: rgba(167, 51, 231, 0.4);
+      background: rgba(167, 51, 231, 0.08);
+      box-shadow: 0 0 20px rgba(167, 51, 231, 0.1);
+    }
+
+    .platform-selector-btn.active-left3 {
+      border-color: rgba(2, 158, 87, 0.4);
+      background: rgba(2, 158, 87, 0.08);
+      box-shadow: 0 0 20px rgba(2, 158, 87, 0.1);
+    }
+
+    .platform-selector-btn span {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .platform-selector-btn:hover {
+      transform: scale(1.04);
+    }
+  </style>
+</head>
+
+<body class="bg-grid min-h-screen">
+  <div class="aurora"></div>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="container flex items-center justify-between w-full max-w-7xl mx-auto">
+      <a href="index.html" class="nav-logo gradient-text flex items-center gap-2">
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+          <circle cx="16" cy="16" r="14" fill="url(#lnc)" />
+          <path d="M10 16l4 4 8-8" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          <defs>
+            <linearGradient id="lnc" x1="0" y1="0" x2="32" y2="32">
+              <stop stop-color="#1d4ed8" />
+              <stop offset="1" stop-color="#0ea5e9" />
+            </linearGradient>
+          </defs>
+        </svg>
+        SmartCourse
+      </a>
+      <div class="hidden md:flex items-center gap-1">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="search.html" class="nav-link">Search</a>
+        <a href="compare.html" class="nav-link active">Compare</a>
+        <a href="bookmarks.html" class="nav-link">Bookmarks</a>
+        <a href="dashboard.html" class="nav-link">Dashboard</a>
+      </div>
+      <div class="flex gap-3">
+        <a href="login.html" class="btn-ghost text-sm px-4 py-2">Sign In</a>
+        <a href="register.html" class="btn-primary text-sm px-4 py-2"><span>Get Started</span></a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pt-24 pb-16 relative z-10">
+    <div class="max-w-7xl mx-auto px-6">
+
+      <!-- Header -->
+      <div class="text-center mb-10" style="animation:fadeUp 0.5s ease forwards;">
+        <span class="badge badge-blue mb-4">Platform Comparator</span>
+        <h1 class="font-display text-4xl font-bold text-white mb-3">
+          <span class="gradient-text">YouTube vs Coursera</span> — Which Wins?
+        </h1>
+        <p class="text-slate-400 max-w-xl mx-auto text-sm">Enter a topic and pick two platforms. We'll search both
+          simultaneously and rank results side by side so you can make the smartest choice.</p>
+      </div>
+
+      <!-- ─── QUERY + PLATFORM SELECTOR ─── -->
+      <div class="glass rounded-2xl p-6 border border-blue-500/15 mb-8" style="animation:fadeUp 0.5s 0.1s ease both;">
+        <!-- Query input -->
+        <div class="mb-6">
+          <label class="text-slate-300 text-xs font-semibold uppercase tracking-widest mb-2 block">Your Learning
+            Goal</label>
+          <div class="relative">
+            <textarea id="compare-query" class="search-input pr-14" rows="2"
+              placeholder="e.g. I want to learn machine learning from scratch"></textarea>
+          </div>
+        </div>
+
+        <!-- Platform selector -->
+        <div class="grid md:grid-cols-2 gap-6 mb-6">
+          <!-- Left Platform -->
+          <div>
+            <label
+              class="text-slate-300 text-xs font-semibold uppercase tracking-widest mb-3 block flex items-center gap-2">
+              <span
+                class="w-5 h-5 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 text-xs font-bold">A</span>
+              Platform A
+            </label>
+            <div class="flex gap-2 flex-wrap" id="platform-a-btns">
+              <button class="platform-selector-btn active-left" data-platform="youtube" data-side="a">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                  <rect width="32" height="32" rx="7" fill="#FF0000" opacity="0.85" />
+                  <path
+                    d="M22.7 11.9c-.3-1-1.1-1.8-2.1-2.1C18.8 9.3 14 9.3 14 9.3s-4.8 0-6.6.5c-1 .3-1.8 1.1-2.1 2.1C5 13.7 5 16 5 16s0 2.3.5 4.1c.3 1 1.1 1.8 2.1 2.1 1.8.5 6.6.5 6.6.5s4.8 0 6.6-.5c1-.3 1.8-1.1 2.1-2.1.5-1.8.5-4.1.5-4.1s0-2.3-.7-4.1z"
+                    fill="white" />
+                  <path d="M13 19.5V12.5l6 3.5-6 3.5z" fill="#FF0000" />
+                </svg>
+                <span>YouTube</span>
+              </button>
+              <button class="platform-selector-btn" data-platform="coursera" data-side="a">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                  <rect width="32" height="32" rx="7" fill="#0056D2" opacity="0.85" /><text x="50%" y="55%"
+                    dominant-baseline="middle" text-anchor="middle" fill="white" font-size="18" font-weight="bold"
+                    font-family="Arial">C</text>
+                </svg>
+                <span>Coursera</span>
+              </button>
+              <button class="platform-selector-btn" data-platform="udemy" data-side="a">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                  <rect width="32" height="32" rx="7" fill="#A435F0" opacity="0.85" /><text x="50%" y="55%"
+                    dominant-baseline="middle" text-anchor="middle" fill="white" font-size="18" font-weight="bold"
+                    font-family="Arial">U</text>
+                </svg>
+                <span>Udemy</span>
+              </button>
+              <button class="platform-selector-btn" data-platform="edx" data-side="a">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                  <rect width="32" height="32" rx="7" fill="#029E57" opacity="0.85" /><text x="50%" y="55%"
+                    dominant-baseline="middle" text-anchor="middle" fill="white" font-size="14" font-weight="bold"
+                    font-family="Arial">edX</text>
+                </svg>
+                <span>edX</span>
+              </button>
+            </div>
+          </div>
+          <!-- Right Platform -->
+          <div>
+            <label
+              class="text-slate-300 text-xs font-semibold uppercase tracking-widest mb-3 block flex items-center gap-2">
+              <span
+                class="w-5 h-5 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 text-xs font-bold">B</span>
+              Platform B
+            </label>
+            <div class="flex gap-2 flex-wrap" id="platform-b-btns">
+              <button class="platform-selector-btn" data-platform="youtube" data-side="b">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                  <rect width="32" height="32" rx="7" fill="#FF0000" opacity="0.85" />
+                  <path
+                    d="M22.7 11.9c-.3-1-1.1-1.8-2.1-2.1C18.8 9.3 14 9.3 14 9.3s-4.8 0-6.6.5c-1 .3-1.8 1.1-2.1 2.1C5 13.7 5 16 5 16s0 2.3.5 4.1c.3 1 1.1 1.8 2.1 2.1 1.8.5 6.6.5 6.6.5s4.8 0 6.6-.5c1-.3 1.8-1.1 2.1-2.1.5-1.8.5-4.1.5-4.1s0-2.3-.7-4.1z"
+                    fill="white" />
+                  <path d="M13 19.5V12.5l6 3.5-6 3.5z" fill="#FF0000" />
+                </svg>
+                <span>YouTube</span>
+              </button>
+              <button class="platform-selector-btn active-right" data-platform="coursera" data-side="b">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                  <rect width="32" height="32" rx="7" fill="#0056D2" opacity="0.85" /><text x="50%" y="55%"
+                    dominant-baseline="middle" text-anchor="middle" fill="white" font-size="18" font-weight="bold"
+                    font-family="Arial">C</text>
+                </svg>
+                <span>Coursera</span>
+              </button>
+              <button class="platform-selector-btn" data-platform="udemy" data-side="b">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                  <rect width="32" height="32" rx="7" fill="#A435F0" opacity="0.85" /><text x="50%" y="55%"
+                    dominant-baseline="middle" text-anchor="middle" fill="white" font-size="18" font-weight="bold"
+                    font-family="Arial">U</text>
+                </svg>
+                <span>Udemy</span>
+              </button>
+              <button class="platform-selector-btn" data-platform="edx" data-side="b">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                  <rect width="32" height="32" rx="7" fill="#029E57" opacity="0.85" /><text x="50%" y="55%"
+                    dominant-baseline="middle" text-anchor="middle" fill="white" font-size="14" font-weight="bold"
+                    font-family="Arial">edX</text>
+                </svg>
+                <span>edX</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compare CTA -->
+        <button id="compare-btn" class="btn-primary w-full justify-center py-4 text-base">
+          <svg width="20" height="20" fill="none" viewBox="0 0 24 24">
+            <path stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18" />
+          </svg>
+          <span id="compare-btn-text">Compare Platforms Now</span>
+        </button>
+      </div>
+
+      <!-- ─── LOADING ─── -->
+      <div id="compare-loading" class="hidden glass rounded-2xl p-10 border border-blue-500/15 text-center mb-8">
+        <div class="flex items-center justify-center gap-8 mb-4">
+          <div>
+            <div class="mini-ring mb-2"></div>
+            <p class="text-slate-400 text-xs" id="platform-a-name">YouTube</p>
+          </div>
+          <div class="text-2xl font-black text-slate-600">VS</div>
+          <div>
+            <div class="mini-ring mb-2" style="border-top-color:#0ea5e9;"></div>
+            <p class="text-slate-400 text-xs" id="platform-b-name">Coursera</p>
+          </div>
+        </div>
+        <p class="text-white font-semibold text-sm">Running parallel AI search…</p>
+        <p class="text-slate-500 text-xs mt-1 font-mono">Both engines processing simultaneously</p>
+      </div>
+
+      <!-- ─── RESULTS AREA ─── -->
+      <div id="compare-results" class="hidden">
+
+        <!-- Summary Bar -->
+        <div class="glass rounded-2xl p-5 border border-blue-500/15 mb-6" id="summary-bar">
+          <div class="grid grid-cols-3 gap-4 text-center">
+            <div>
+              <p class="text-slate-400 text-xs mb-1">Platform A Results</p>
+              <p class="text-white font-bold text-xl" id="count-a">—</p>
+            </div>
+            <div class="border-x border-blue-900/40">
+              <p class="text-slate-400 text-xs mb-1">Recommended</p>
+              <p class="text-yellow-400 font-bold text-xl" id="winner-badge">—</p>
+            </div>
+            <div>
+              <p class="text-slate-400 text-xs mb-1">Platform B Results</p>
+              <p class="text-white font-bold text-xl" id="count-b">—</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Results -->
+        <div class="relative grid md:grid-cols-2 gap-0" id="compare-grid">
+          <!-- VS divider only on md+ -->
+          <div class="vs-line hidden md:block"></div>
+          <div class="vs-badge hidden md:flex">VS</div>
+
+          <!-- Left Column -->
+          <div class="p-3 space-y-4" id="left-results"></div>
+          <!-- Right Column -->
+          <div class="p-3 space-y-4" id="right-results"></div>
+        </div>
+
+        <!-- Head-to-head Attribute Table -->
+        <div class="glass rounded-2xl border border-blue-500/15 mt-6" id="attr-table">
+          <div class="px-6 py-4 border-b border-blue-900/30">
+            <h3 class="text-white font-bold flex items-center gap-2">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24">
+                <path stroke="#60a5fa" stroke-width="2" stroke-linecap="round"
+                  d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 0 2 2v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z" />
+              </svg>
+              Head-to-Head Breakdown
+            </h3>
+          </div>
+          <div class="px-6 py-2" id="attr-table-body"></div>
+        </div>
+
+        <!-- Verdict Banner -->
+        <div class="glass rounded-2xl p-8 border border-yellow-500/20 mt-6 text-center relative overflow-hidden"
+          id="verdict-banner">
+          <div class="absolute inset-0"
+            style="background:radial-gradient(ellipse at center, rgba(251,191,36,0.06) 0%,transparent 70%); pointer-events:none;">
+          </div>
+          <p class="text-yellow-400 text-xs font-semibold uppercase tracking-widest mb-2">🏆 AI Verdict</p>
+          <h3 class="text-white text-xl font-bold mb-2" id="verdict-text">—</h3>
+          <p class="text-slate-400 text-sm" id="verdict-reason">—</p>
+          <div class="mt-5 flex gap-3 justify-center">
+            <a href="search.html" class="btn-primary px-6 py-2 text-sm"><span>Search More Courses</span></a>
+            <a href="bookmarks.html" class="btn-ghost px-6 py-2 text-sm">View Bookmarks</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prompt State -->
+      <div id="compare-prompt" class="glass rounded-2xl p-12 border border-blue-500/15 text-center">
+        <div class="w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-5"
+          style="background:linear-gradient(135deg,rgba(29,78,216,0.15),rgba(14,165,233,0.1)); border:1px solid rgba(37,99,235,0.2);">
+          <svg width="36" height="36" fill="none" viewBox="0 0 24 24">
+            <path stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round"
+              d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18" />
+          </svg>
+        </div>
+        <h3 class="text-white font-bold text-xl mb-2">Compare Two Platforms</h3>
+        <p class="text-slate-400 text-sm max-w-sm mx-auto">Enter your learning goal above, choose Platform A and B, then
+          hit Compare. AI will search both and tell you which one wins for your topic.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Platform selection state
+    let platformA = 'youtube';
+    let platformB = 'coursera';
+
+    const platformNames = { youtube: 'YouTube', coursera: 'Coursera', udemy: 'Udemy', edx: 'edX' };
+    const platformColors = { youtube: 'platform-youtube', coursera: 'platform-coursera', udemy: 'platform-udemy', edx: 'platform-edx' };
+    const platformBgCls = { youtube: 'active-left', coursera: 'active-right', udemy: 'active-left2', edx: 'active-left3' };
+
+    // Mock data per platform
+    const MOCK = {
+      youtube: [
+        { title: 'Python Full Course for Beginners 2024', instructor: 'freeCodeCamp', rating: 4.9, reviews: 89000, price: 0, match: 94, duration: 12, thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=400&h=225&fit=crop', tags: ['Python', 'Free'] },
+        { title: 'Machine Learning Full Course', instructor: 'Simplilearn', rating: 4.7, reviews: 52000, price: 0, match: 91, duration: 10, thumbnail: 'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=400&h=225&fit=crop', tags: ['ML', 'AI'] },
+        { title: 'Data Science with Python Tutorial', instructor: 'Edureka', rating: 4.6, reviews: 41000, price: 0, match: 87, duration: 8, thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=225&fit=crop', tags: ['Data Science'] },
+      ],
+      coursera: [
+        { title: 'IBM Data Science Professional Certificate', instructor: 'IBM', rating: 4.6, reviews: 97000, price: 49, match: 93, duration: 180, thumbnail: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=400&h=225&fit=crop', tags: ['Data Science', 'Certificate'] },
+        { title: 'Machine Learning Specialization', instructor: 'Andrew Ng', rating: 4.9, reviews: 180000, price: 49, match: 96, duration: 90, thumbnail: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=400&h=225&fit=crop', tags: ['ML', 'AI'] },
+        { title: 'Google Data Analytics Certificate', instructor: 'Google', rating: 4.8, reviews: 145000, price: 49, match: 88, duration: 120, thumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=225&fit=crop', tags: ['Analytics', 'Google'] },
+      ],
+      udemy: [
+        { title: 'Python Bootcamp: Go from Zero to Hero', instructor: 'Jose Portilla', rating: 4.7, reviews: 135000, price: 14.99, match: 95, duration: 25, thumbnail: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=400&h=225&fit=crop', tags: ['Python', 'Bootcamp'] },
+        { title: 'Machine Learning A-Z', instructor: 'Kirill Eremenko', rating: 4.5, reviews: 175000, price: 12.99, match: 91, duration: 44, thumbnail: 'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=400&h=225&fit=crop', tags: ['ML', 'Python'] },
+        { title: 'The Complete Data Science Bootcamp 2024', instructor: '365 Careers', rating: 4.6, reviews: 80000, price: 12.99, match: 85, duration: 28, thumbnail: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=225&fit=crop', tags: ['Data Science'] },
+      ],
+      edx: [
+        { title: 'Professional Certificate in Data Science', instructor: 'HarvardX', rating: 4.7, reviews: 50000, price: 198, match: 91, duration: 200, thumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=225&fit=crop', tags: ['Harvard', 'Certificate'] },
+        { title: 'Statistics and Data Science MicroMasters', instructor: 'MIT', rating: 4.8, reviews: 35000, price: 0, match: 88, duration: 250, thumbnail: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=400&h=225&fit=crop', tags: ['MIT', 'Statistics'] },
+      ],
+    };
+
+    // Platform A buttons
+    document.querySelectorAll('[data-side="a"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-side="a"]').forEach(b => { b.className = 'platform-selector-btn'; });
+        btn.classList.add(platformBgCls[btn.dataset.platform]);
+        platformA = btn.dataset.platform;
+      });
+    });
+    // Platform B buttons
+    document.querySelectorAll('[data-side="b"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-side="b"]').forEach(b => { b.className = 'platform-selector-btn'; });
+        btn.classList.add('active-right');
+        platformB = btn.dataset.platform;
+      });
+    });
+
+    function renderCompareCard(c, platform, isWinner) {
+      const isFree = c.price === 0 || platform === 'youtube';
+      return `
+        <div class="course-card ${isWinner ? 'winner' : ''} relative">
+          ${isWinner ? '<div class="winner-crown">👑</div>' : ''}
+          <img src="${c.thumbnail}" alt="${c.title}" class="w-full h-32 object-cover"/>
+          <div class="p-4">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="badge ${platformColors[platform]}">${platformNames[platform]}</span>
+              ${isFree ? '<span class="badge badge-green">Free</span>' : ''}
+              <span class="badge badge-blue ml-auto">${c.match}%</span>
+            </div>
+            <h3 class="text-white font-semibold text-sm leading-snug mb-2">${c.title}</h3>
+            <p class="text-slate-400 text-xs mb-2">by ${c.instructor}</p>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="stars text-sm">${'★'.repeat(Math.round(c.rating))}</span>
+              <span class="text-slate-400 text-xs">${c.rating}</span>
+            </div>
+            <div class="score-bar mb-3"><div class="score-bar-fill" style="width:${c.match}%"></div></div>
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm">${isFree ? '<span class="text-green-400">Free</span>' : '<span class="text-white">$' + c.price + '</span>'}</span>
+              <span class="text-slate-400 text-xs">⏱ ${c.duration >= 60 ? Math.round(c.duration / 10) + 'h' : c.duration + 'h'}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    document.getElementById('compare-btn').addEventListener('click', async () => {
+      const q = document.getElementById('compare-query').value.trim();
+      if (!q) { document.getElementById('compare-query').focus(); return; }
+      if (platformA === platformB) { alert('Please select two different platforms.'); return; }
+
+      // Loading
+      document.getElementById('compare-prompt').classList.add('hidden');
+      document.getElementById('compare-results').classList.add('hidden');
+      document.getElementById('compare-loading').classList.remove('hidden');
+      document.getElementById('platform-a-name').textContent = platformNames[platformA];
+      document.getElementById('platform-b-name').textContent = platformNames[platformB];
+      document.getElementById('compare-btn-text').textContent = 'Comparing…';
+
+      await new Promise(r => setTimeout(r, 2000));
+
+      const dataA = MOCK[platformA] || [];
+      const dataB = MOCK[platformB] || [];
+
+      document.getElementById('compare-loading').classList.add('hidden');
+      document.getElementById('compare-results').classList.remove('hidden');
+
+      document.getElementById('count-a').textContent = dataA.length + ' courses';
+      document.getElementById('count-b').textContent = dataB.length + ' courses';
+
+      // Determine winner by avg match score
+      const avgA = dataA.reduce((s, c) => s + c.match, 0) / dataA.length;
+      const avgB = dataB.reduce((s, c) => s + c.match, 0) / dataB.length;
+      const winnerPlatform = avgA >= avgB ? platformA : platformB;
+      document.getElementById('winner-badge').textContent = platformNames[winnerPlatform];
+
+      // Render cards
+      const leftEl = document.getElementById('left-results');
+      const rightEl = document.getElementById('right-results');
+      leftEl.innerHTML = `<div class="py-3 px-4 ${platformBar(platformA)} rounded-xl mb-1 text-sm font-bold text-white">${platformNames[platformA]} Results</div>`;
+      rightEl.innerHTML = `<div class="py-3 px-4 ${platformBar(platformB)} rounded-xl mb-1 text-sm font-bold text-white">${platformNames[platformB]} Results</div>`;
+
+      dataA.forEach((c, i) => { leftEl.innerHTML += renderCompareCard(c, platformA, i === 0 && winnerPlatform === platformA); });
+      dataB.forEach((c, i) => { rightEl.innerHTML += renderCompareCard(c, platformB, i === 0 && winnerPlatform === platformB); });
+
+      // Attribute table
+      const topA = dataA[0], topB = dataB[0];
+      if (topA && topB) {
+        const attrs = [
+          { label: 'Top Match Score', a: topA.match + '%', b: topB.match + '%', better: topA.match >= topB.match ? 'a' : 'b' },
+          { label: 'Best Rating', a: topA.rating + '★', b: topB.rating + '★', better: topA.rating >= topB.rating ? 'a' : 'b' },
+          { label: 'Cost', a: topA.price === 0 ? 'Free' : '$' + topA.price, b: topB.price === 0 ? 'Free' : '$' + topB.price, better: topA.price <= topB.price ? 'a' : 'b' },
+          { label: 'Duration', a: topA.duration + 'h', b: topB.duration + 'h', better: null },
+          { label: 'Avg Match', a: avgA.toFixed(0) + '%', b: avgB.toFixed(0) + '%', better: avgA >= avgB ? 'a' : 'b' },
+        ];
+        let tableHTML = '';
+        attrs.forEach(attr => {
+          tableHTML += `<div class="attr-row">
+            <div class="attr-val text-right ${attr.better === 'a' ? 'attr-best' : ''}">${attr.a}</div>
+            <div class="attr-label">${attr.label}</div>
+            <div class="attr-val ${attr.better === 'b' ? 'attr-best' : ''}">${attr.b}</div>
+          </div>`;
+        });
+        document.getElementById('attr-table-body').innerHTML = tableHTML;
+      }
+
+      // Verdict
+      const winnerIsA = winnerPlatform === platformA;
+      document.getElementById('verdict-text').textContent = `${platformNames[winnerPlatform]} is better for "${q}"`;
+      document.getElementById('verdict-reason').textContent =
+        winnerIsA
+          ? `${platformNames[platformA]} courses scored ${avgA.toFixed(0)}% avg match vs ${avgB.toFixed(0)}% for ${platformNames[platformB]}. ${platformA === 'youtube' ? 'Great for free, quick learning.' : 'Better structured curriculum and certifications.'}`
+          : `${platformNames[platformB]} courses scored ${avgB.toFixed(0)}% avg match vs ${avgA.toFixed(0)}% for ${platformNames[platformA]}. ${platformB === 'youtube' ? 'Great for free, quick learning.' : 'More comprehensive, certificate-backed courses.'}`;
+
+      document.getElementById('compare-btn-text').textContent = 'Compare Again';
+    });
+
+    function platformBar(p) {
+      return { youtube: 'platform-bar-youtube', coursera: 'platform-bar-coursera', udemy: 'platform-bar-udemy', edx: 'platform-bar-edx' }[p] || '';
+    }
+  </script>
+</body>
+
+</html>
