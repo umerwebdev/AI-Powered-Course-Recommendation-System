@@ -1,0 +1,145 @@
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* VS divider */
+.vs-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(37, 99, 235, 0.4), transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.vs-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #020817;
+  border: 1.5px solid rgba(37, 99, 235, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #bfdbfe;
+  z-index: 5;
+  box-shadow: 0 0 20px rgba(37, 99, 235, 0.2);
+}
+
+/* Platform header bars */
+.platform-bar-youtube {
+  background: linear-gradient(90deg, rgba(255, 0, 0, 0.15), rgba(255, 0, 0, 0.05));
+  border-bottom: 1px solid rgba(255, 0, 0, 0.2);
+}
+
+.platform-bar-coursera {
+  background: linear-gradient(90deg, rgba(0, 86, 210, 0.15), rgba(0, 86, 210, 0.05));
+  border-bottom: 1px solid rgba(0, 86, 210, 0.2);
+}
+
+.platform-bar-udemy {
+  background: linear-gradient(90deg, rgba(167, 51, 231, 0.15), rgba(167, 51, 231, 0.05));
+  border-bottom: 1px solid rgba(167, 51, 231, 0.2);
+}
+
+/* Winner highlight */
+.course-card.winner {
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  box-shadow: 0 0 30px rgba(251, 191, 36, 0.1) !important;
+}
+
+.winner-crown {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.4rem;
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.6));
+  animation: float 2s ease-in-out infinite;
+}
+
+/* Attribute row in comparison table */
+.attr-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(37, 99, 235, 0.08);
+}
+
+.attr-row:last-child { border-bottom: none; }
+
+.attr-val { font-size: 0.85rem; font-weight: 600; color: #fff; }
+.attr-label { text-align: center; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: #94a3b8; }
+.attr-best { color: #6ee7b7; }
+
+/* Search spinner */
+.mini-ring {
+  width: 32px; height: 32px;
+  border: 2px solid rgba(37, 99, 235, 0.15);
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+  margin: 0 auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.platform-selector-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 14px 20px; border-radius: 14px; border: 1.5px solid rgba(37, 99, 235, 0.18);
+  background: rgba(10, 22, 40, 0.6); cursor: pointer; transition: all 0.25s ease;
+  user-select: none; min-width: 90px;
+}
+
+.platform-selector-btn.active-left {
+  border-color: rgba(255, 0, 0, 0.4);
+  background: rgba(255, 0, 0, 0.08);
+  box-shadow: 0 0 20px rgba(255, 0, 0, 0.1);
+}
+
+.platform-selector-btn.active-right {
+  border-color: rgba(0, 86, 210, 0.4);
+  background: rgba(0, 86, 210, 0.08);
+  box-shadow: 0 0 20px rgba(0, 86, 210, 0.1);
+}
+
+.platform-selector-btn.active-left2 {
+  border-color: rgba(167, 51, 231, 0.4);
+  background: rgba(167, 51, 231, 0.08);
+  box-shadow: 0 0 20px rgba(167, 51, 231, 0.1);
+}
+
+.platform-selector-btn.active-left3 {
+  border-color: rgba(2, 158, 87, 0.4);
+  background: rgba(2, 158, 87, 0.08);
+  box-shadow: 0 0 20px rgba(2, 158, 87, 0.1);
+}
+
+@keyframes float {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -10px); }
+}
+
+
+.platform-selector-btn span { font-size: 0.75rem; font-weight: 600; color: #94a3b8; }
+.platform-selector-btn:hover { transform: scale(1.04); }

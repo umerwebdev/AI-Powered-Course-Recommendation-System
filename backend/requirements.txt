@@ -1,0 +1,11 @@
+flask
+flask-sqlalchemy
+flask-cors
+pandas
+numpy
+scikit-learn
+sentence-transformers
+spacy
+joblib
+python-dotenv
+gunicorn
