@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
-export default function CourseDetailPage() {
+function CourseDetailContent() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
 
@@ -45,5 +46,13 @@ export default function CourseDetailPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function CourseDetailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white">Loading...</div>}>
+      <CourseDetailContent />
+    </Suspense>
   );
 }
