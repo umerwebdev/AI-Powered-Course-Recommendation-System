@@ -289,27 +289,39 @@ body {
 }
 
 /* ── Input Styles ── */
-.input-dark {
-  width: 100%;
-  padding: 14px 18px;
-  background: rgba(10, 22, 40, 0.8);
-  border: 1px solid rgba(37, 99, 235, 0.25);
-  border-radius: 12px;
-  color: #fff;
-  font-family: 'Inter', sans-serif;
-  font-size: 0.95rem;
-  outline: none;
-  transition: all 0.3s ease;
-}
+/* In the components layer so utilities such as pl-11 can override the padding */
+@layer components {
+  .input-dark {
+    width: 100%;
+    padding: 14px 18px;
+    background: rgba(10, 22, 40, 0.8);
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: all 0.3s ease;
+  }
 
-.input-dark::placeholder {
-  color: var(--text-muted);
-}
+  .input-dark::placeholder {
+    color: var(--text-muted);
+  }
 
-.input-dark:focus {
-  border-color: rgba(37, 99, 235, 0.7);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12), 0 0 20px rgba(37, 99, 235, 0.1);
-  background: rgba(10, 22, 40, 0.95);
+  .input-dark:focus {
+    border-color: rgba(37, 99, 235, 0.7);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12), 0 0 20px rgba(37, 99, 235, 0.1);
+    background: rgba(10, 22, 40, 0.95);
+  }
+
+  /* Keep the dark theme when the browser fills in saved details */
+  .input-dark:autofill,
+  .input-dark:autofill:hover,
+  .input-dark:autofill:focus {
+    -webkit-text-fill-color: #fff;
+    caret-color: #fff;
+    box-shadow: 0 0 0 1000px #0a1628 inset;
+  }
 }
 
 /* Main Search Textarea */
