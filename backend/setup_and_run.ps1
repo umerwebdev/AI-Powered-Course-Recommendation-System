@@ -17,6 +17,6 @@ echo "Step 2: Initializing backend models and database..."
 & $PYTHON_EXE init_backend.py
 
 echo "Step 3: Starting Flask Server..."
-echo "Backend will be live at http://localhost:5000"
-echo "Open frontend/pages/index.html in your browser to view the application."
+echo "Backend will be live at http://localhost:5002"
+echo "Open the Next.js frontend in your browser to view the application."
 & $PYTHON_EXE run.py

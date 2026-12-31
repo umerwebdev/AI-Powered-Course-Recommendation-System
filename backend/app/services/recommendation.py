@@ -28,7 +28,7 @@ class RecommendationEngine:
         if os.path.exists(self.data_path):
             self.df = pd.read_csv(self.data_path)
             # Combine relevant fields for text search
-            self.df['search_text'] = self.df['title'] + " " + self.df['description'].fillna("") + " " + self.df['tags'].fillna("")
+            self.df['search_text'] = self.df['title'].fillna("") + " " + self.df.get('subject', pd.Series([""]*len(self.df))).fillna("") + " " + self.df['description'].fillna("") + " " + self.df['tags'].fillna("")
             self._fit_tfidf()
         else:
             print(f"Data file not found at {self.data_path}")
@@ -39,11 +39,22 @@ class RecommendationEngine:
 
     def _ensure_neural_model(self):
         if self.neural_model is None:
-            # Use a lightweight transformer for performance
             self.neural_model = SentenceTransformer('all-MiniLM-L6-v2')
+            emb_cache_path = 'ml/models/course_embeddings.joblib'
+            if os.path.exists(emb_cache_path):
+                try:
+                    self.course_embeddings = joblib.load(emb_cache_path)
+                    return
+                except Exception:
+                    pass
+
             if self.df is not None and not self.df.empty:
-                print("Pre-calculating neural embeddings...")
                 self.course_embeddings = self.neural_model.encode(self.df['search_text'].tolist())
+                try:
+                    os.makedirs(os.path.dirname(emb_cache_path), exist_ok=True)
+                    joblib.dump(self.course_embeddings, emb_cache_path)
+                except Exception:
+                    pass
 
     def tfidf_search(self, query, top_n=10):
         if self.df is None or self.df.empty or self.tfidf_matrix is None:
@@ -57,10 +68,11 @@ class RecommendationEngine:
         results = []
         for idx in top_indices:
             score = float(similarities[idx])
-            if score > 0:
+            if score > 0.02:  # Only genuine text matches (> 2%)
                 item = self.df.iloc[idx].to_dict()
                 item['match'] = round(score * 100, 1)
                 results.append(item)
+        
         return results
 
     def neural_search(self, query, top_n=10):
@@ -76,9 +88,10 @@ class RecommendationEngine:
         results = []
         for idx in top_indices:
             score = float(similarities[idx])
-            item = self.df.iloc[idx].to_dict()
-            item['match'] = round(score * 100, 1)
-            results.append(item)
+            if score > 0.18:  # Filter out low-relevance semantic noise
+                item = self.df.iloc[idx].to_dict()
+                item['match'] = round(score * 100, 1)
+                results.append(item)
         return results
 
 def sync_db_with_csv(data_path='ml/data/courses.csv'):
@@ -97,10 +110,12 @@ def sync_db_with_csv(data_path='ml/data/courses.csv'):
                 reviews=int(row['reviews']),
                 price=float(row['price']),
                 difficulty=row['difficulty'],
-                duration=int(row['duration']),
+                duration=float(row['duration']),
                 thumbnail=row['thumbnail'],
                 tags=row['tags'],
-                description=row['description']
+                description=row['description'],
+                url=str(row['url']) if 'url' in row else "",
+                subject=str(row['subject']) if 'subject' in row else ""
             )
             db.session.add(course)
         db.session.commit()

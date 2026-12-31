@@ -120,7 +120,7 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="bg-grid">
+    <div>
       {/* Aurora Background */}
       <div className="aurora"></div>
 
@@ -148,7 +148,7 @@ export default function Home() {
                 <stop stopColor="#1d4ed8"/><stop offset="1" stopColor="#0ea5e9"/>
               </linearGradient></defs>
             </svg>
-            SmartCourse
+            CourseFusion
           </Link>
 
           {/* Desktop Nav Links */}
@@ -525,7 +525,7 @@ export default function Home() {
           <div className="container">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
               <Link href="/" className="nav-logo gradient-text text-lg">
-                ✦ SmartCourse
+                ✦ CourseFusion
               </Link>
               <p className="text-slate-500 text-sm">Final Year Project — AI-Powered Course Recommendation System</p>
               <div className="flex gap-4">

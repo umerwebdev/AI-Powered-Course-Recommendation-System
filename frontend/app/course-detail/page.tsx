@@ -14,7 +14,7 @@ function CourseDetailContent() {
       <nav className="nav">
         <div className="container flex items-center justify-between w-full max-w-7xl mx-auto">
           <Link href="/" className="nav-logo gradient-text flex items-center gap-2">
-            ✦ SmartCourse
+            ✦ CourseFusion
           </Link>
           <div className="hidden md:flex items-center gap-1">
             <Link href="/" className="nav-link">

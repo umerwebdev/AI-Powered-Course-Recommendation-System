@@ -40,20 +40,55 @@ export default function ComparePage() {
     setLoading(true);
     setResults(null);
 
-    // Simulate API delay
-    setTimeout(() => {
-      const resA = MOCK[platformA as keyof typeof MOCK] || [];
-      const resB = MOCK[platformB as keyof typeof MOCK] || [];
-      const winner = platformA === 'youtube' ? 'YouTube' : 'Coursera';
-      
-      setResults({
-        a: resA,
-        b: resB,
-        winner: winner,
-        verdict: `${winner} offers better overall value for "${query}" based on match score and accessibility.`
+    try {
+      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5002';
+      const response = await fetch(`${apiBaseUrl}/api/compare`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          query: query,
+          platform_a: platformA,
+          platform_b: platformB,
+        }),
       });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch comparison: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      
+      // Map courses to format numeric types robustly
+      const mapCourse = (c: any) => ({
+        ...c,
+        id: parseInt(c.id) || 0,
+        price: parseFloat(c.price) || 0,
+        rating: parseFloat(c.rating) || 0,
+        reviews: parseInt(c.reviews) || 0,
+        duration: parseInt(c.duration) || 0,
+      });
+
+      // Normalize winner to match platformNames keys/values
+      const normWinner = (data.winner || '').toLowerCase();
+      let displayWinner = 'Tie';
+      if (normWinner === 'youtube') displayWinner = 'YouTube';
+      else if (normWinner === 'coursera') displayWinner = 'Coursera';
+      else if (normWinner === 'udemy') displayWinner = 'Udemy';
+
+      setResults({
+        a: (data.platform_a?.results || []).map(mapCourse),
+        b: (data.platform_b?.results || []).map(mapCourse),
+        winner: displayWinner,
+        verdict: data.verdict || 'No verdict generated.',
+      });
+    } catch (err) {
+      console.error("Error comparing courses:", err);
+      alert("Error fetching comparison results from the server. Make sure the backend is running.");
+    } finally {
       setLoading(false);
-    }, 2000);
+    }
   };
 
   return (
@@ -64,7 +99,7 @@ export default function ComparePage() {
         <div className="container flex items-center justify-between w-full max-w-7xl mx-auto">
           <Link href="/" className="nav-logo gradient-text flex items-center gap-2">
             <svg width="24" height="24" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14" fill="url(#lnc)"/><path d="M10 16l4 4 8-8" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><defs><linearGradient id="lnc" x1="0" y1="0" x2="32" y2="32"><stop stopColor="#1d4ed8"/><stop offset="1" stopColor="#0ea5e9"/></linearGradient></defs></svg>
-            SmartCourse
+            CourseFusion
           </Link>
           <div className="hidden md:flex items-center gap-1">
             <Link href="/" className="nav-link">Home</Link>

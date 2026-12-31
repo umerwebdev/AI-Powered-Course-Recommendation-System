@@ -1,0 +1,1300 @@
+SMARTCOURSE AI - PROJECT THESIS DETAILS
+
+Project Title
+SmartCourse AI: An AI-Powered Course Recommendation, Search, and Platform Comparison System
+
+1. PROJECT OVERVIEW
+
+SmartCourse AI is a final year project designed to solve a common problem faced by online learners: finding the most relevant course from a large number of available online learning options. Modern students often search across platforms such as Udemy, YouTube, Coursera, and other learning websites, but the search process is time-consuming because each platform has different course formats, prices, ratings, durations, and teaching styles. SmartCourse AI attempts to simplify this process by allowing the learner to describe a learning goal in plain English and then receive ranked course recommendations based on artificial intelligence and natural language processing.
+
+The project is built as a full-stack web application. It has a frontend developed with Next.js and React, a backend developed with Flask, a database layer using SQLAlchemy, and an AI recommendation service that uses both TF-IDF keyword matching and semantic neural search using sentence-transformer embeddings. The project also includes data processing scripts for preparing course datasets and a separate Udemy scraping extension/bot that collects free and high-rated Udemy courses from public coupon/course listing sources.
+
+The main idea behind SmartCourse AI is that the user should not need to know exact course titles or exact search keywords. Instead, the user can type natural language queries such as:
+
+"I want to learn Python for data science"
+"Best course with projects for intermediate developers"
+"Free course on data analysis"
+"I want to learn React and build real projects"
+
+The backend then compares the user's query with course titles, subjects, descriptions, and tags. It calculates relevance using two AI methods:
+
+1. TF-IDF search, which focuses on keyword importance and exact term matching.
+2. Neural semantic search, which understands the meaning of the query and can find conceptually related courses even when the wording is different.
+
+The system can run one model at a time or combine both models into a merged recommendation result. The frontend presents the results using a modern UI with filters, course cards, match percentages, ratings, prices, durations, and course links.
+
+The current dataset in the backend contains 3,677 processed course records. The current processed platform value is Udemy for all rows, while the user interface is designed to support Udemy, YouTube, and Coursera as part of the multi-platform vision. The course subjects currently available in the processed dataset are:
+
+Web Development: 1,199 courses
+Business Finance: 1,195 courses
+Musical Instruments: 681 courses
+Graphic Design: 602 courses
+
+This means the project already has a strong base for recommendation and search, and the frontend/backend architecture is prepared for future expansion into additional platforms.
+
+2. PROBLEM STATEMENT
+
+The internet contains thousands of online courses, but learners often face difficulty selecting the right one. The problem is not only that there are many courses, but also that the learner must compare different factors manually. These factors include course topic, difficulty level, ratings, reviews, price, total duration, platform, instructor, and whether the course is suitable for the learner's goals.
+
+Traditional search systems mostly rely on keyword matching. For example, if a learner searches "I want to build websites from scratch", a basic keyword search may only look for exact words like "build", "websites", and "scratch". However, many useful courses may use different wording such as "complete web development bootcamp", "HTML CSS JavaScript course", or "frontend development for beginners". Because of this, keyword-only search may miss relevant courses.
+
+SmartCourse AI addresses this problem by combining traditional information retrieval with AI-based semantic understanding. The system uses TF-IDF for fast keyword search and a sentence-transformer model for semantic similarity. By combining these methods, the system becomes more flexible and useful for real learners.
+
+The project also addresses another important problem: data collection. The Udemy scraping extension/bot is designed to collect useful course data from online sources, apply filters such as rating and number of reviews, and store the results in CSV format. This creates a pipeline where new course data can be gathered, processed, normalized, and inserted into the recommendation system.
+
+3. OBJECTIVES OF THE PROJECT
+
+The main objectives of SmartCourse AI are:
+
+1. To build an AI-powered course recommendation system that understands natural language learning goals.
+2. To create a web interface where students can search for courses without needing exact keywords.
+3. To implement two search approaches: TF-IDF keyword search and neural semantic search.
+4. To merge the results of both search engines for improved recommendation quality.
+5. To store and process course data in a clean, consistent format.
+6. To provide course filtering options such as price, difficulty, rating, duration, language, and platform.
+7. To show course details including title, instructor, platform, rating, reviews, price, difficulty, duration, tags, subject, thumbnail, and enrollment URL.
+8. To include a platform comparison interface where the same query can be compared across two selected platforms.
+9. To maintain search history on the backend.
+10. To provide bookmark-related data structures and frontend bookmarking behavior.
+11. To build a Udemy scraping tool that can collect courses and export them into CSV.
+12. To design the system in a way that can be expanded later with authentication, dashboards, learning paths, richer analytics, and more platforms.
+
+4. SYSTEM ARCHITECTURE
+
+SmartCourse AI follows a multi-layer architecture. Each layer has a separate responsibility:
+
+1. Frontend Layer
+The frontend is built using Next.js and React. It provides the pages, visual interface, search forms, filters, result cards, comparison view, navigation, and user interaction logic.
+
+2. Backend API Layer
+The backend is built using Flask. It exposes REST API endpoints for search, comparison, history, and database initialization. The frontend communicates with these endpoints using HTTP requests.
+
+3. Recommendation Engine Layer
+The recommendation engine is a Python service that loads the course CSV dataset, creates searchable text for every course, builds the TF-IDF matrix, loads the neural model when needed, calculates semantic embeddings, and returns ranked course results.
+
+4. Database Layer
+The database uses Flask-SQLAlchemy. The default database is SQLite using the URI sqlite:///smartcourse.db, but the configuration supports a DATABASE_URL environment variable, which makes it possible to use another database in production.
+
+5. Dataset Processing Layer
+Several scripts are provided to process raw Udemy CSV files, normalize the fields, generate or update thumbnails, create synthetic ratings where needed, remove duplicates, and save clean data into backend/ml/data/courses.csv.
+
+6. Scraper/Extension Layer
+The Udemy bot/scraper folder contains the course collection tools. The original bot can automate Udemy enrollment using Selenium. The improved scraper collects public course data from UdemyFreebies, validates rating and review thresholds, and exports results to CSV for later analysis and integration.
+
+5. PROJECT FOLDER STRUCTURE
+
+The project root contains the following major folders:
+
+backend
+This folder contains the Flask application, API routes, data models, recommendation engine, backend scripts, dependency list, and processed course dataset.
+
+frontend
+This folder contains the Next.js application, React pages, global CSS, page-specific CSS, package files, TypeScript configuration, and frontend routing structure.
+
+Course Data
+This folder contains raw or source CSV course datasets, including Udemy course CSV files. It includes the currently active business courses CSV and the combined udemy_courses.csv file.
+
+Udemy_bot-main
+This folder contains the Udemy scraper/bot code, README files, requirements, and helper scripts. It is separate from the backend so course collection can be performed independently.
+
+The important backend files include:
+
+backend/app/__init__.py
+Creates and configures the Flask application, database, CORS settings, and blueprints.
+
+backend/app/models/course.py
+Defines the database models for Course, SearchHistory, and Bookmark.
+
+backend/app/routes/main.py
+Defines API endpoints for status, search, comparison, history, and database initialization.
+
+backend/app/services/recommendation.py
+Contains the recommendation engine, TF-IDF search, neural search, merged search support, and CSV-to-database synchronization.
+
+backend/run.py
+Starts the Flask backend server on port 5002.
+
+backend/ml/data/courses.csv
+The processed dataset used by the recommendation engine.
+
+backend/process_csvs.py
+Processes multiple CSV files from Course Data and merges them into the backend course dataset.
+
+backend/process_new_csv.py
+Processes a combined Udemy CSV into the backend dataset format.
+
+backend/seed_db.py
+Clears and repopulates the database from backend/ml/data/courses.csv.
+
+backend/update_thumbnails.py
+Assigns subject-relevant thumbnail URLs to courses.
+
+backend/check_db.py
+Checks database status and prints sample course records.
+
+backend/test_api.py
+Tests the search endpoint and checks returned course fields.
+
+The important frontend files include:
+
+frontend/app/page.tsx
+The landing/home page of the SmartCourse application.
+
+frontend/app/search/page.tsx
+The main AI-powered course search interface.
+
+frontend/app/compare/page.tsx
+The platform comparison interface.
+
+frontend/app/course-detail/page.tsx
+The advanced course detail page placeholder.
+
+frontend/app/layout.tsx
+The root layout, metadata, fonts, and Tailwind CDN configuration.
+
+frontend/app/globals.css
+Global styles, theme variables, layout styles, buttons, badges, cards, animations, and responsive design rules.
+
+frontend/package.json
+Frontend dependency and script configuration.
+
+The important scraper files include:
+
+Udemy_bot-main/Udemy_bot-main/Udemy_scraper_fixed.py
+Improved concurrent Udemy course scraper that collects course details and saves them to CSV.
+
+Udemy_bot-main/Udemy_bot-main/Udemy_scraper.py
+Another scraper variant referenced by the scraper README.
+
+Udemy_bot-main/Udemy_bot-main/Udemy_bot.py
+Original Selenium automation bot for enrolling in free Udemy courses.
+
+Udemy_bot-main/Udemy_bot-main/SCRAPER_README.md
+Documentation for the improved course scraping tool.
+
+Udemy_bot-main/Udemy_bot-main/README.md
+Documentation for the original Udemy auto-enrollment bot.
+
+6. BACKEND TECHNOLOGIES
+
+The backend uses the following technologies:
+
+Flask
+Flask is the Python web framework used to create the API server. It is lightweight, simple, and suitable for a final year project where the backend needs to expose clear REST endpoints.
+
+Flask-SQLAlchemy
+Flask-SQLAlchemy is used as the ORM layer. It allows the project to define database tables using Python classes and interact with the database using Python objects.
+
+Flask-CORS
+Flask-CORS allows the frontend and backend to communicate when they run on different origins. The backend supports a CORS_ORIGINS environment variable and defaults to allowing all origins.
+
+Pandas
+Pandas is used for reading, cleaning, transforming, merging, and saving CSV course datasets.
+
+NumPy
+NumPy is included for numerical operations and compatibility with machine learning libraries.
+
+Scikit-learn
+Scikit-learn provides TfidfVectorizer and cosine_similarity, which are used for keyword-based search and similarity ranking.
+
+Sentence Transformers
+Sentence Transformers provides the all-MiniLM-L6-v2 model used for neural semantic search. This model converts text into embeddings, allowing semantic similarity comparison.
+
+spaCy
+spaCy is included as an NLP dependency. The backend tries to load en_core_web_sm. In the current recommendation engine, the loaded spaCy model is prepared but not heavily used in the current search logic, making it available for future text processing, lemmatization, named entity recognition, or summarization improvements.
+
+Joblib
+Joblib is included as a dependency and can be used for model persistence or caching, although the current recommendation file does not actively save model artifacts.
+
+Gunicorn
+Gunicorn is included for production-style deployment of the Flask app.
+
+Python-dotenv
+Python-dotenv is included for environment variable handling.
+
+7. BACKEND APPLICATION INITIALIZATION
+
+The Flask application is created in backend/app/__init__.py. The file defines a global SQLAlchemy instance named db and a create_app function. The create_app function performs these steps:
+
+1. Creates a Flask application instance.
+2. Reads allowed CORS origins from the CORS_ORIGINS environment variable.
+3. Enables CORS for the configured origins.
+4. Reads the database URI from DATABASE_URL or defaults to sqlite:///smartcourse.db.
+5. Disables SQLAlchemy track modifications to reduce overhead.
+6. Initializes the database object with the Flask app.
+7. Imports and registers the main blueprint from app.routes.main.
+8. Creates all database tables inside the application context.
+9. Returns the configured Flask application.
+
+This design separates application setup from server startup. It makes the backend easier to test, initialize, and deploy.
+
+8. BACKEND DATA MODELS
+
+The backend defines three database models: Course, SearchHistory, and Bookmark.
+
+Course Model
+The Course model represents a single course in the database. Its fields are:
+
+id: Integer primary key. This stores the course identifier.
+title: Course title.
+instructor: Instructor name.
+platform: Platform name, such as udemy, coursera, or youtube.
+rating: Course rating as a float.
+reviews: Number of reviews as an integer.
+price: Course price as a float.
+difficulty: Course difficulty level, such as Beginner, Intermediate, Advanced, or All Levels.
+duration: Course duration in hours as a float.
+thumbnail: Thumbnail image URL.
+tags: Comma-separated tags.
+description: Text description of the course.
+url: Course enrollment or detail URL.
+subject: Course subject/category.
+
+The Course model has a to_dict method. This method converts the database object into a JSON-friendly dictionary. It also converts the tags string into a list by splitting on comma-space.
+
+SearchHistory Model
+The SearchHistory model stores user search queries. Its fields are:
+
+id: Integer primary key.
+query: The search text entered by the user.
+model_type: The selected search model, such as tfidf, neural, or both.
+timestamp: The time the search was created. It defaults to datetime.utcnow.
+
+This model supports the history endpoint and can be expanded later for analytics, dashboards, personalized recommendations, and user-specific history.
+
+Bookmark Model
+The Bookmark model stores bookmarked course IDs. Its fields are:
+
+id: Integer primary key.
+course_id: Foreign key referencing Course.id.
+timestamp: The time the bookmark was created.
+
+The backend has the data structure for bookmarks, and the frontend has bookmark UI behavior on course cards. A full API for persistent bookmarks can be added in future development.
+
+9. BACKEND API ENDPOINTS
+
+The backend API routes are defined in backend/app/routes/main.py.
+
+9.1 GET /
+
+This is the backend health/status endpoint. It returns JSON containing:
+
+status: online
+project: SmartCourse AI Backend
+endpoints: /api/search, /api/compare, /api/history, /api/init-db
+
+This endpoint is useful for checking whether the backend server is running.
+
+9.2 POST /api/search
+
+This is the main recommendation endpoint. It receives a JSON request from the frontend. The important request fields are:
+
+query: The user's learning goal or search query.
+model: The selected model type. Supported values are tfidf, neural, and both.
+platforms: A list of selected platforms.
+difficulty: Difficulty filter value.
+priceRange: Maximum price filter value.
+rating: Minimum rating filter value.
+
+The route checks whether the query is empty. If the query is missing, it returns a 400 error with the message "No query provided".
+
+If the model type is tfidf, the route calls engine.tfidf_search(query, top_n=200).
+If the model type is neural, the route calls engine.neural_search(query, top_n=200).
+If the model type is both, it performs both TF-IDF search and neural search, then merges the results by course ID.
+
+The merged search process works like this:
+
+1. TF-IDF results are converted into a dictionary using course ID as the key.
+2. Neural results are also converted into a dictionary using course ID as the key.
+3. The system creates a union of all course IDs returned by both engines.
+4. If a course appears in both engines, the match score is averaged and the engine label becomes Merged.
+5. If a course appears only in neural search, the engine label becomes Neural.
+6. If a course appears only in TF-IDF search, the engine label becomes TF-IDF.
+7. The final merged list is sorted by match score in descending order.
+
+After results are produced, the route optionally filters by platform if selected platforms are provided and the list does not include all. Then it saves the query in SearchHistory and returns the results and count.
+
+9.3 POST /api/compare
+
+This endpoint compares two selected platforms for the same query. It receives:
+
+query: The learning goal.
+platform_a: First platform.
+platform_b: Second platform.
+
+If any field is missing, the endpoint returns a 400 error with the message "Missing query or platforms".
+
+The endpoint uses neural search with top_n=20 because semantic search is considered the most accurate for comparison. It filters the search results into two lists based on platform_a and platform_b. It then calculates the average match score for each platform and selects the platform with the higher average score as the winner.
+
+The response includes:
+
+platform_a name, results, and average match score.
+platform_b name, results, and average match score.
+winner.
+verdict text explaining which platform offers the most relevant content based on semantic similarity.
+
+In the current processed dataset, all records are Udemy, so comparison against YouTube or Coursera will produce empty lists unless future datasets for those platforms are added. The frontend is already built to support all three platforms.
+
+9.4 GET /api/history
+
+This endpoint returns the 10 most recent search history records. Each record includes:
+
+query
+timestamp
+
+This feature can support user behavior analysis, dashboards, recent searches, and personalization.
+
+9.5 GET /api/init-db
+
+This endpoint calls sync_db_with_csv and initializes the database from the CSV file. It returns a JSON message saying the database was initialized from CSV.
+
+10. RECOMMENDATION ENGINE
+
+The recommendation logic is implemented in backend/app/services/recommendation.py. The main class is RecommendationEngine.
+
+10.1 Data Loading
+
+The engine uses backend/ml/data/courses.csv as its default data source. When the engine is initialized, it checks whether the CSV file exists. If the file exists, it loads it into a pandas DataFrame.
+
+The engine creates a new column called search_text. This column combines:
+
+title
+subject
+description
+tags
+
+The reason for creating search_text is that a course should be searchable from multiple fields, not only from the title. For example, a query about "finance" may match the subject, while a query about "lectures" or "beginner" may match the description or tags. Combining fields gives the search engine more context.
+
+10.2 TF-IDF Search
+
+TF-IDF stands for Term Frequency-Inverse Document Frequency. It is a traditional information retrieval technique that measures how important a word is in a document compared with the whole dataset.
+
+The recommendation engine uses scikit-learn's TfidfVectorizer with English stop words removed. The vectorizer learns vocabulary from the search_text column and creates a TF-IDF matrix.
+
+When the user searches using TF-IDF:
+
+1. The query is transformed into a TF-IDF vector.
+2. Cosine similarity is calculated between the query vector and all course vectors.
+3. The most similar courses are selected.
+4. Each similarity score is converted into a match percentage.
+5. Very low similarity scores are filtered out using a small threshold.
+6. If fewer than 10 results pass the threshold, the engine relaxes the filter and returns top matches anyway with a minimum score of 1.0.
+
+TF-IDF is useful because it is fast, explainable, and strong when the user enters specific technical terms such as Python, React, JavaScript, GST, Excel, guitar, or investment banking.
+
+10.3 Neural Semantic Search
+
+Neural search uses a sentence-transformer model. The model used is all-MiniLM-L6-v2. This model converts text into numeric embeddings. Similar sentences or similar meanings produce embeddings that are close to each other in vector space.
+
+The neural model is loaded lazily. This means the model is not downloaded or initialized until a neural search is requested. This is useful because transformer models can be slower to load than TF-IDF.
+
+When neural search is first used:
+
+1. The model all-MiniLM-L6-v2 is loaded.
+2. Course embeddings are calculated for every course's search_text.
+3. These embeddings are stored in memory as self.course_embeddings.
+
+When the user submits a neural search:
+
+1. The query is encoded into an embedding.
+2. Cosine similarity is calculated between the query embedding and all course embeddings.
+3. The top matching courses are selected.
+4. Similarity scores are converted into match percentages.
+
+Neural search is useful because it can understand meaning, not just exact words. For example, "learn to create websites" can match "web development bootcamp", even if the exact word "website" is not strongly present.
+
+10.4 Merged Search
+
+The application supports a model option called both. In this mode, the backend runs both TF-IDF and neural search. The results are merged by course ID. If a course appears in both lists, its match score becomes the average of the two scores. If a course appears in only one list, it is still included with its original score.
+
+This merged method attempts to balance precision and semantic understanding:
+
+TF-IDF helps with exact keyword relevance.
+Neural embeddings help with conceptual relevance.
+Merged results can produce a stronger recommendation list because they consider both perspectives.
+
+10.5 CSV Synchronization
+
+The sync_db_with_csv function reads the CSV and inserts course rows into the database if the Course table is empty. It maps each CSV field to the Course model fields. This allows the database to be initialized from the processed dataset.
+
+11. DATASET AND DATA PIPELINE
+
+The backend uses a processed CSV file located at backend/ml/data/courses.csv. This file currently contains 3,677 records.
+
+The columns in the processed backend dataset are:
+
+id
+title
+instructor
+platform
+rating
+reviews
+price
+difficulty
+duration
+tags
+description
+url
+subject
+thumbnail
+
+The source Course Data folder contains a combined udemy_courses.csv file with 3,683 rows and a business-course CSV with 1,191 rows. The processed backend file has 3,677 records after cleaning and duplicate handling.
+
+11.1 Raw Udemy CSV Format
+
+The raw Udemy CSV includes fields such as:
+
+course_id
+course_title
+url
+is_paid
+price
+num_subscribers
+num_reviews
+num_lectures
+level
+content_duration
+published_timestamp
+subject
+
+This raw structure is useful for analysis but not directly ideal for frontend display and recommendation because fields such as rating, thumbnails, and description may need formatting or generation.
+
+11.2 Processed Backend Format
+
+The backend format is designed for direct application use. It standardizes the data into a single schema. For example:
+
+course_id becomes id.
+course_title becomes title.
+level becomes difficulty.
+content_duration becomes duration.
+subject becomes tags and subject.
+url is preserved as the enrollment/detail link.
+instructor is set to "Udemy Instructor" when no instructor is available.
+platform is set to "udemy".
+thumbnail is generated or assigned using subject-relevant images.
+description is synthesized from the course subject, title, and number of lectures.
+
+This transformation makes the data consistent and easier to search, display, and store.
+
+11.3 process_csvs.py
+
+The process_csvs.py script loads CSV files from the Course Data folder, cleans them, maps them into the backend schema, merges them with an existing backend dataset, removes duplicates by ID, and saves the final dataset to backend/ml/data/courses.csv.
+
+Important logic in this script includes:
+
+Cleaning subject names by removing prefixes like "Subject:".
+Converting course_id to numeric values and dropping invalid rows.
+Handling both rating and Rating column names.
+Converting num_reviews, price, and content_duration to numeric formats.
+Scaling ratings if the dataset uses a 0 to 1 scale instead of 0 to 5.
+Assigning subject-based Unsplash thumbnails.
+Creating course descriptions based on title, level, subject, lecture count, and duration.
+Dropping duplicate courses by ID.
+
+11.4 process_new_csv.py
+
+The process_new_csv.py script processes a combined Udemy CSV and outputs backend/ml/data/courses.csv. It includes a synthetic rating calculation because some raw datasets may not contain direct ratings.
+
+The synthetic rating calculation uses:
+
+Number of subscribers.
+Number of reviews.
+Engagement ratio between reviews and subscribers.
+Course popularity.
+Course ID based deterministic variation.
+
+This approach produces a rating between 3.0 and 5.0 when real rating values are missing. It is not a replacement for actual course ratings, but it helps the user interface and recommendation display remain useful when the dataset lacks rating information.
+
+The script also parses prices, durations, tags, descriptions, URLs, subjects, and generated thumbnails.
+
+11.5 seed_db.py
+
+The seed_db.py script reads backend/ml/data/courses.csv, clears the existing Course table, and inserts all valid courses into the database. It commits rows in batches of 500 to improve stability and efficiency.
+
+This script is useful when the dataset changes and the database must be refreshed.
+
+11.6 update_thumbnails.py
+
+The update_thumbnails.py script assigns subject-relevant Unsplash image URLs to courses. It includes curated image pools for:
+
+Web Development
+Business Finance
+Graphic Design
+Musical Instruments
+
+The script uses the course ID to deterministically select an image from the subject image pool. This means the same course will always get the same image. This is better than random assignment because it keeps the user interface stable.
+
+11.7 check_db.py
+
+The check_db.py script prints the number of courses, history entries, and bookmarks in the database. It also prints sample courses if available. This script helps verify that seeding and database initialization worked correctly.
+
+11.8 test_api.py
+
+The test_api.py script tests the backend search API by posting a query to /api/search. It checks:
+
+HTTP status code.
+Total result count.
+Number of unique thumbnails.
+Price range.
+Difficulty values.
+Duration range.
+Sample first result fields.
+
+This script is useful for basic backend verification.
+
+12. FRONTEND TECHNOLOGIES
+
+The frontend is built using:
+
+Next.js
+The project uses Next.js as the React framework. It provides page routing, application structure, metadata support, and build tooling.
+
+React
+React is used for state management, components, events, conditional rendering, and dynamic UI behavior.
+
+TypeScript
+The frontend files use .tsx and TypeScript configuration. Some data structures use any for API responses, while the project still benefits from TypeScript syntax and framework support.
+
+Tailwind CSS via CDN
+Tailwind is loaded through a script in the root layout. The layout defines custom colors, fonts, and animations for Tailwind usage.
+
+Custom CSS
+Most visual design is implemented in globals.css and page-specific CSS files. The design includes glassmorphism, gradients, animated backgrounds, badges, cards, buttons, filters, toggles, course cards, and responsive layouts.
+
+Google Fonts
+The layout imports Inter, Outfit, and JetBrains Mono using Next font utilities. These fonts are used for body text, display headings, and code/mono style labels.
+
+13. FRONTEND DESIGN THEME
+
+The frontend uses a deep blue and black AI-inspired visual style. Important design elements include:
+
+Dark navy background.
+Animated aurora background.
+Particle effects on the home page.
+Glassmorphism panels and cards.
+Gradient text for brand and headings.
+Blue/cyan accent colors.
+Animated score bars for match percentages.
+Hover effects on cards and buttons.
+Fixed navigation bar.
+Responsive layout for desktop and mobile.
+Badges for platforms, free/paid status, difficulty, subject, and match values.
+
+The design goal is to make the application feel modern, intelligent, and suitable for an AI-powered academic project.
+
+14. FRONTEND ROUTES AND PAGES
+
+14.1 Home Page
+
+File: frontend/app/page.tsx
+
+The home page introduces SmartCourse AI to the user. It contains:
+
+Fixed navigation bar.
+Mobile menu.
+SmartCourse logo.
+Links to Home, Search, Compare, Bookmarks, Dashboard, Sign In, and Register.
+Animated hero section.
+AI badge mentioning Neural AI and TF-IDF engine.
+Main headline: "Find Your Perfect Course With AI".
+Subheadline explaining that the user can describe what they want to learn in plain English.
+Animated example query typing effect.
+Call-to-action buttons for Start Searching and Compare Platforms.
+Floating sample course preview cards.
+Statistics bar showing courses indexed, platforms covered, AI models running, and searches today.
+Platform section for YouTube, Coursera, and Udemy.
+How It Works section.
+Feature showcase section.
+Final call-to-action section.
+Footer.
+
+The home page uses several interactive effects:
+
+Particle generation using JavaScript.
+Scroll animations using IntersectionObserver.
+Animated counters for statistics.
+Typing animation that cycles through sample learning queries.
+Navbar style change on scroll.
+Mobile menu state handling.
+
+The home page also communicates the future direction of the project by showing multi-platform search and comparison, even though the current processed backend dataset is Udemy-only.
+
+14.2 Search Page
+
+File: frontend/app/search/page.tsx
+
+The search page is the main functional page of the project. It allows the user to type a natural language query and search courses using the backend AI API.
+
+Important states used on the search page include:
+
+query: The user's search text.
+currentModel: The selected AI model, either both, tfidf, or neural.
+loading: Whether the API request is in progress.
+results: Filtered results displayed to the user.
+allFetchedResults: All results returned by the backend before frontend filtering.
+currentPage: Current pagination page.
+platforms: Selected platform toggles.
+priceRange: Maximum price filter.
+difficulty: Difficulty filter.
+rating: Minimum rating filter.
+duration: Course duration filter.
+language: Language selection.
+viewMode: Grid or list display.
+bookmarks: Local bookmarked course IDs.
+searchPerformed: Whether a search has been performed.
+recentSearches: Recent searches shown as clickable suggestions.
+
+The search page connects to the backend using:
+
+POST /api/search
+
+The frontend sends:
+
+query
+model
+platforms
+
+The API base URL is read from NEXT_PUBLIC_API_BASE_URL. If it is not provided, the frontend default is http://localhost:5000. The backend run.py starts the backend on http://localhost:5002, so for local operation the environment variable should point the frontend to port 5002, or the default should be updated in future development.
+
+After results are returned, the frontend normalizes numeric fields:
+
+id is parsed as integer.
+price is parsed as float.
+rating is parsed as float.
+reviews is parsed as integer.
+duration is parsed as float.
+free is calculated from price.
+
+Frontend filtering is then applied for:
+
+Price.
+Difficulty.
+Rating.
+Duration.
+
+Search page features include:
+
+Natural language search textarea.
+Character counter.
+Suggested search chips.
+Recent search chips.
+AI model selector with descriptions.
+Platform section.
+Price range slider.
+Difficulty chips.
+Minimum rating chips.
+Duration chips.
+Language dropdown.
+Grid/list view toggle.
+Loading state with animated ring.
+Initial empty state.
+No-results state.
+Filtered-out state.
+Course result cards.
+Pagination controls.
+Bookmark toggle button.
+Details button.
+Enroll link button.
+
+Course cards display:
+
+Thumbnail.
+Platform badge.
+Free badge if price is zero.
+Bookmark button.
+Match percentage.
+Course title.
+Instructor.
+Star rating display.
+Review count.
+Difficulty.
+Subject.
+Duration.
+Score bar.
+Price.
+Details link.
+Enroll link.
+
+The platform toggles currently show YouTube and Coursera as disabled/coming soon, while Udemy is active. This matches the current dataset reality while still presenting the system's future multi-platform design.
+
+14.3 Compare Page
+
+File: frontend/app/compare/page.tsx
+
+The compare page allows users to compare two platforms for the same learning goal. It includes:
+
+Navigation.
+Page heading showing selected platform comparison.
+Learning goal textarea.
+Platform A selector.
+Platform B selector.
+Compare button.
+Loading state with two mini rings.
+Results summary.
+Side-by-side course cards.
+Head-to-head breakdown.
+AI verdict card.
+Initial empty state.
+
+The page connects to:
+
+POST /api/compare
+
+It sends:
+
+query
+platform_a
+platform_b
+
+The frontend prevents comparison if both selected platforms are the same. It maps the backend response into frontend course objects and normalizes numeric fields.
+
+The result layout shows:
+
+Number of results for Platform A.
+Recommended/winning platform.
+Number of results for Platform B.
+Top results from both platforms.
+Top match score comparison.
+Best rating comparison.
+Cost comparison.
+Duration comparison.
+AI verdict.
+
+The compare page is important because it turns the project from a simple search tool into a decision-support system. It is designed to help the learner decide which platform is better for a specific topic.
+
+14.4 Course Detail Page
+
+File: frontend/app/course-detail/page.tsx
+
+The course detail page currently receives the course ID from the query string. It displays:
+
+Course ID badge.
+Heading: Course Advanced View.
+Text explaining future deep insights using NLP summarization from reviews and curriculum comparisons.
+Back to Search button.
+Bookmark Course button.
+
+This page is a planned feature area. It can later be connected to a backend endpoint such as /api/course/<id> and expanded to show:
+
+Full course description.
+Curriculum summary.
+Instructor information.
+Review summaries.
+NLP-generated advantages and disadvantages.
+Similar courses.
+Related learning paths.
+Platform-specific comparison.
+Bookmark persistence.
+
+14.5 Root Layout
+
+File: frontend/app/layout.tsx
+
+The root layout defines:
+
+Application metadata.
+Title: SmartCourse - AI-Powered Course Recommendation System.
+Description explaining the project.
+Fonts: Inter, Outfit, JetBrains Mono.
+Tailwind CDN script.
+Tailwind theme extension.
+Global CSS import.
+
+The layout wraps all pages in a consistent HTML/body structure.
+
+15. FRONTEND STYLING
+
+The global CSS file contains the design system for the frontend. Important parts include:
+
+CSS variables for colors.
+Reset and base body styling.
+Animated grid background.
+Aurora background.
+Glassmorphism panels.
+Gradient text.
+Primary, ghost, and icon buttons.
+Input and textarea styling.
+Badges and platform badges.
+Scrollbar styling.
+Navigation bar styling.
+Course card styling.
+Score bar animation.
+Bookmark button styling.
+Platform pill styling.
+Model tab styling.
+Stat number styling.
+Glow effects.
+Floating animations.
+Particle animations.
+Pulse ring animation.
+Shimmer animation.
+Typing cursor animation.
+Star rating style.
+Section layout.
+Tooltip style.
+Responsive styles.
+Orb effects.
+Fade-up scroll animation.
+
+This CSS gives the project a polished, professional look suitable for a final year project demonstration.
+
+16. UDEMY SCRAPER AND EXTENSION
+
+The project includes a separate Udemy scraper/bot folder. This part is important because it explains how course data can be collected and updated.
+
+16.1 Original Udemy Bot
+
+File: Udemy_bot-main/Udemy_bot-main/Udemy_bot.py
+
+The original bot is an automation script for free Udemy courses. It uses:
+
+Selenium.
+Chrome WebDriver.
+Requests.
+BeautifulSoup.
+Threading.
+
+The original bot searches UdemyFreebies categories such as development and it-and-software. It looks for non-expired coupon courses, checks if the course rating is above a threshold, checks if the number of rating people/reviews is above a threshold, and then attempts to enroll the user into those free courses through a Udemy account.
+
+Important configuration values in the original bot:
+
+categories_list: development and it-and-software by default.
+rating_stars: 4.2.
+rating_people: 200.
+
+The original bot workflow is:
+
+1. User runs the script with email and password.
+2. The script checks whether the Udemy account credentials work.
+3. It loads previously enrolled URLs from urls.txt.
+4. It scrapes course listing pages from UdemyFreebies.
+5. It checks whether coupons are valid and not expired.
+6. It follows links to actual Udemy course pages.
+7. It validates rating and review thresholds.
+8. It stores new URLs.
+9. It opens Chrome using Selenium.
+10. It logs into Udemy.
+11. It attempts to click enrollment buttons for free courses.
+12. It reports how many courses were added.
+
+This original bot is useful as an automation tool, but it requires a user account and browser automation. For the SmartCourse recommendation project, the more useful part is the scraping and data collection concept.
+
+16.2 Improved Udemy Course Scraper
+
+File: Udemy_bot-main/Udemy_bot-main/Udemy_scraper_fixed.py
+
+The improved scraper is more relevant to SmartCourse AI because it focuses on collecting course data and saving it to CSV. It does not require a Udemy account. It reads public pages and extracts course information.
+
+The improved scraper uses:
+
+requests for HTTP requests.
+pandas for CSV export and reading.
+BeautifulSoup for HTML parsing.
+lxml as the parser.
+ThreadPoolExecutor for concurrent scraping.
+threading.Lock for safe shared list updates.
+datetime/time utilities for timing.
+
+Important configuration values:
+
+categories_list:
+development
+web-development
+programming-languages
+it-and-software
+mobile-development
+data-science
+databases
+software-engineering
+
+rating_stars: 3.5
+rating_people: 50
+max_courses: 5000
+max_workers: 5
+request_timeout: 8
+
+The scraper class is UdemyCoursesScraper. Its main responsibilities are:
+
+Maintaining a requests session with a browser-like User-Agent.
+Finding the number of pages in each course category.
+Extracting coupon/course links from UdemyFreebies listing pages.
+Following redirects to get actual Udemy links.
+Fetching detailed course pages.
+Extracting course title, rating, reviews, instructor, description, thumbnail, price, and URL.
+Filtering courses by rating and review count.
+Processing course elements in parallel.
+Saving results to udemy_courses.csv.
+Searching the saved CSV by keyword.
+Printing search results in a readable format.
+
+16.3 Scraper Workflow
+
+The scraper workflow is:
+
+1. Start the scraper.
+2. Loop through configured categories.
+3. For each category, find available listing pages.
+4. For each listing page, extract course elements.
+5. For each course element, check whether the coupon is expired.
+6. Follow the course/coupon link to the Udemy page.
+7. Extract detailed course information.
+8. Validate rating and review count.
+9. Add the course to the shared results list.
+10. Stop when max_courses is reached.
+11. Save the collected course data to udemy_courses.csv.
+
+16.4 Scraper Search Mode
+
+The improved scraper can also run in search mode. If the user passes command line arguments, the scraper does not scrape new data. Instead, it opens the existing udemy_courses.csv file and searches the title and description for the keyword. Results are sorted by rating.
+
+Example searches:
+
+python Udemy_scraper.py angular
+python Udemy_scraper.py react
+python Udemy_scraper.py python
+python Udemy_scraper.py machine learning
+
+This search mode is useful for quick checking of scraped data before integrating it with the backend.
+
+16.5 Scraper Output
+
+The scraper output CSV contains:
+
+title
+rating
+reviews
+instructor
+description
+thumbnail_url
+price
+url
+
+The backend processing scripts can then transform or merge scraped data into the SmartCourse course format.
+
+16.6 Importance of the Scraper in the Project
+
+The scraper/extension is important because recommendation systems depend on data. Without updated course data, the AI search engine cannot recommend fresh courses. The scraper allows the project to collect courses from public coupon sources, filter low-quality results, and create a CSV file that can later be cleaned and imported into the backend.
+
+In a complete production version, this scraper could become a scheduled data ingestion service. It could run daily or weekly, collect new courses, remove expired links, update prices, update ratings, and refresh the recommendation index.
+
+17. END-TO-END WORKFLOW
+
+The full SmartCourse workflow can be explained as follows:
+
+Step 1: Course Collection
+Course data is collected from Udemy datasets or through the Udemy scraper. The scraper can collect free and high-rated courses from UdemyFreebies and actual Udemy course pages.
+
+Step 2: Raw Data Storage
+The raw course data is stored in CSV files inside the Course Data folder or scraper output files.
+
+Step 3: Data Cleaning and Transformation
+Backend processing scripts clean the raw CSV fields and transform them into the standardized SmartCourse schema.
+
+Step 4: Dataset Creation
+The processed dataset is saved as backend/ml/data/courses.csv.
+
+Step 5: Database Seeding
+The seed_db.py script or /api/init-db endpoint loads the CSV into the SQLite database.
+
+Step 6: Recommendation Engine Initialization
+When the backend starts, the RecommendationEngine loads the CSV into pandas, creates search_text, and builds the TF-IDF matrix.
+
+Step 7: User Search
+The user opens the frontend search page and enters a natural language query.
+
+Step 8: API Request
+The frontend sends a POST request to /api/search with the query, selected model, and platform filters.
+
+Step 9: AI Matching
+The backend runs TF-IDF search, neural search, or both. It calculates match percentages and returns ranked results.
+
+Step 10: Frontend Filtering
+The frontend applies additional filters such as price, difficulty, rating, and duration.
+
+Step 11: Result Display
+The frontend displays course cards with match score, title, instructor, platform, rating, reviews, duration, price, and enrollment link.
+
+Step 12: Comparison
+The user can open the compare page, enter a learning goal, select two platforms, and compare results side by side.
+
+Step 13: Future Personalization
+The backend stores search history, and future versions can use this data for dashboards, personalized recommendations, and learning path generation.
+
+18. IMPLEMENTED FEATURES
+
+The project currently implements:
+
+Full-stack architecture with frontend and backend separation.
+Next.js/React frontend.
+Flask backend.
+SQLAlchemy models.
+CORS support.
+CSV-based recommendation dataset.
+TF-IDF recommendation engine.
+Neural semantic recommendation engine.
+Merged search mode.
+Search history storage.
+Database initialization from CSV.
+Course search API.
+Platform comparison API.
+Homepage with project introduction.
+Search UI with natural language input.
+Model selector for both, tfidf, and neural.
+Price filter.
+Difficulty filter.
+Rating filter.
+Duration filter.
+Language dropdown UI.
+Platform filter UI.
+Grid/list view state.
+Bookmark button state in frontend.
+Recent search chips.
+Suggested query chips.
+Loading, empty, no-result, and filtered-result states.
+Course cards with thumbnails and metadata.
+Pagination.
+Enroll link support.
+Compare page with side-by-side results.
+Course detail placeholder.
+Global responsive dark AI theme.
+Udemy scraping tool.
+Udemy auto-enrollment bot from original project.
+Dataset processing scripts.
+Database seeding script.
+Thumbnail update script.
+API test script.
+
+19. CURRENT LIMITATIONS
+
+The project has some limitations that can be discussed honestly in a thesis:
+
+1. Current processed dataset contains only Udemy courses, even though the interface is designed for YouTube, Coursera, and Udemy.
+2. YouTube and Coursera platform filters are shown as coming soon/disabled in the search UI.
+3. The compare page supports selecting all three platforms, but comparison is only meaningful when data for those platforms exists.
+4. The frontend default API URL is http://localhost:5000, while the backend run.py starts the server on port 5002. This can be handled by setting NEXT_PUBLIC_API_BASE_URL or updating the default in future development.
+5. Bookmark persistence is not fully implemented as an API; frontend bookmarks are local state only.
+6. Authentication pages are linked in navigation but not implemented in the current file list.
+7. Dashboard page is linked but not implemented in the current file list.
+8. The course detail page is currently a placeholder for future NLP-based insights.
+9. The neural model loads in memory and embeddings are calculated at runtime. For larger datasets, caching embeddings would improve startup/search performance.
+10. The scraper depends on website HTML structures, which may change over time.
+11. The scraper's public data collection may be affected by expired coupons, blocked requests, changed selectors, or network issues.
+12. Some course metadata such as instructor or rating may be generated or defaulted when raw data is incomplete.
+
+These limitations are normal for a final year project prototype and create clear areas for future work.
+
+20. FUTURE FEATURES AND EXPANSION
+
+SmartCourse AI has a strong foundation for future development. Possible future features include:
+
+20.1 Multi-Platform Dataset Expansion
+
+The frontend already shows YouTube, Coursera, and Udemy. Future work can add datasets from:
+
+YouTube educational channels and playlists.
+Coursera course catalog.
+edX courses.
+Khan Academy courses.
+LinkedIn Learning.
+Pluralsight.
+FutureLearn.
+
+Each source can be normalized into the same backend schema so the recommendation engine can compare all platforms together.
+
+20.2 Persistent Bookmark API
+
+The backend already has a Bookmark model, and the frontend already has bookmark buttons. Future work can add:
+
+POST /api/bookmarks
+GET /api/bookmarks
+DELETE /api/bookmarks/<id>
+
+This would allow users to save courses permanently.
+
+20.3 User Authentication
+
+The frontend navigation includes Sign In and Register links. Future work can add:
+
+User registration.
+Login.
+JWT authentication.
+Password hashing.
+User-specific search history.
+User-specific bookmarks.
+User profiles.
+
+20.4 Analytics Dashboard
+
+The home page and navigation mention a dashboard. Future dashboard features can include:
+
+Most searched topics.
+User's preferred platforms.
+Model usage statistics.
+Saved course count.
+Learning interest categories.
+Search trends over time.
+Course completion tracking.
+
+20.5 Learning Path Generator
+
+The project can be expanded to arrange courses into structured learning paths. For example, if the user wants to learn full-stack development, the system could recommend:
+
+HTML/CSS basics.
+JavaScript fundamentals.
+React.
+Backend development.
+Databases.
+Deployment.
+Final projects.
+
+20.6 Advanced Course Detail Page
+
+The current course detail page is a placeholder. Future detail pages can include:
+
+Full course metadata.
+AI-generated course summary.
+Pros and cons.
+Curriculum breakdown.
+Skill outcomes.
+Prerequisite detection.
+Similar courses.
+Review summarization.
+Course difficulty explanation.
+Estimated learning time.
+
+20.7 Review Sentiment Analysis
+
+If course reviews are collected, NLP can be used to summarize learner opinions. The system can detect:
+
+Positive feedback.
+Negative feedback.
+Common complaints.
+Instructor quality.
+Project quality.
+Content freshness.
+Beginner friendliness.
+
+20.8 Embedding Cache
+
+Currently neural embeddings are calculated in memory. Future work can save embeddings to disk using joblib, NumPy files, or a vector database. This would improve performance.
+
+20.9 Vector Database Integration
+
+For larger scale, the project can use:
+
+FAISS
+Pinecone
+ChromaDB
+Weaviate
+Qdrant
+
+This would allow fast semantic search over hundreds of thousands of courses.
+
+20.10 Better Ranking Algorithm
+
+The current ranking is based on text similarity. Future ranking can combine:
+
+Semantic match.
+Rating.
+Number of reviews.
+Price.
+Course duration.
+Difficulty match.
+Freshness.
+Platform trust.
+User preferences.
+Completion rate.
+
+20.11 Admin Panel
+
+An admin panel can allow project maintainers to:
+
+Upload CSV files.
+Run processing scripts.
+Trigger scraper jobs.
+Review bad data.
+Delete duplicate courses.
+Update thumbnails.
+Monitor API usage.
+
+20.12 Scheduled Scraping
+
+The Udemy scraper can become a scheduled background task using:
+
+Cron jobs.
+Celery.
+RQ.
+APScheduler.
+GitHub Actions.
+
+This would keep the course database updated automatically.
+
+20.13 Deployment
+
+The backend includes Gunicorn and a Procfile, which suggests production deployment support. Future deployment can include:
+
+Frontend on Vercel.
+Backend on Render, Railway, Heroku, or a VPS.
+Database on PostgreSQL.
+Environment variables for API URLs and CORS origins.
+Automated build and deployment pipeline.
+
+21. SECURITY AND ETHICAL CONSIDERATIONS
+
+SmartCourse AI should consider security and ethics:
+
+1. User passwords should never be stored in plain text.
+2. The original Udemy bot requires account credentials, so it should be used carefully and not integrated into the public web app without secure credential handling.
+3. Scraping should respect target website terms of service and rate limits.
+4. Public data collection should avoid unnecessary load on external websites.
+5. Course recommendations should clearly show that rankings are algorithmic and based on available data.
+6. Synthetic ratings should be identified as generated if used in public-facing production systems.
+7. External URLs should open safely with rel="noopener noreferrer", which the frontend uses for enrollment links.
+8. CORS should be restricted in production using CORS_ORIGINS.
+9. Environment variables should be used for secrets and deployment-specific settings.
+
+22. TESTING AND VALIDATION
+
+The project includes a simple backend API test script. Additional testing can include:
+
+Unit tests for data processing.
+Unit tests for TF-IDF search.
+Unit tests for neural search.
+API tests for /api/search.
+API tests for /api/compare.
+Database seeding tests.
+Frontend component tests.
+End-to-end tests using Playwright or Cypress.
+Manual testing of search queries.
+Validation of CSV field types.
+Validation of duplicate removal.
+Performance testing for large datasets.
+
+The current test_api.py script checks whether the backend can return search results and whether important fields such as price, difficulty, duration, thumbnail, and match score are present.
+
+23. PROJECT STRENGTHS
+
+SmartCourse AI has several strengths:
+
+1. It combines traditional search with neural semantic search.
+2. It has a modern and visually attractive frontend.
+3. It supports natural language queries.
+4. It has a practical data processing pipeline.
+5. It includes a real course scraping component.
+6. It is modular, with frontend, backend, recommendation, and scraper components separated.
+7. It is ready for multi-platform expansion.
+8. It stores search history.
+9. It has a bookmark model prepared for future persistence.
+10. It can be explained clearly as an AI recommendation system in a final year thesis.
+
+24. CONCLUSION
+
+SmartCourse AI is an AI-powered course recommendation system that helps learners discover relevant online courses using natural language search. The project combines a Next.js frontend, Flask backend, SQLAlchemy database models, TF-IDF keyword search, neural semantic search, CSV data processing, and a Udemy scraping tool.
+
+The system currently focuses on a processed Udemy dataset with 3,677 course records across Web Development, Business Finance, Musical Instruments, and Graphic Design. The frontend is designed for a broader multi-platform experience, including Udemy, YouTube, and Coursera. The backend provides search, comparison, history, and database initialization endpoints. The recommendation engine ranks courses by similarity to the user's learning goal and supports both individual and merged AI model modes.
+
+The Udemy scraper/extension strengthens the project by showing how course data can be collected from public course listing sources, filtered by rating and reviews, and exported to CSV for integration. This creates a complete pipeline from data collection to recommendation display.
+
+Although some features are still planned, such as authentication, persistent bookmarks, dashboards, detailed course pages, review summarization, and full multi-platform datasets, the current implementation already demonstrates a strong final year project. It shows practical use of artificial intelligence, natural language processing, web development, data engineering, API development, and user-centered interface design.
+
+SmartCourse AI can therefore be presented as a complete prototype and a scalable foundation for a future intelligent learning discovery platform.

@@ -1,6 +1,8 @@
 flask
 flask-sqlalchemy
 flask-cors
+flask-jwt-extended
+flask-bcrypt
 pandas
 numpy
 scikit-learn
@@ -9,3 +11,4 @@ spacy
 joblib
 python-dotenv
 gunicorn
+google-generativeai

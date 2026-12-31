@@ -248,3 +248,9 @@ temp/
 # Logs
 logs
 *.log
+# ---- Private repo: track env files, local DB and frontend lib ----
+!.env
+!.env.local
+!frontend/lib/
+!backend/instance/
+

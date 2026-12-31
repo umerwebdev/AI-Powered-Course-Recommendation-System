@@ -1,32 +1,63 @@
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
+from flask_jwt_extended import JWTManager
+from flask_bcrypt import Bcrypt
+from datetime import timedelta
 import os
 
-db = SQLAlchemy()
+db     = SQLAlchemy()
+bcrypt = Bcrypt()
+jwt    = JWTManager()
 
 def create_app():
     app = Flask(__name__)
-    
-    # Allow requests from any origin (Next.js frontend on Vercel or localhost)
-    # Restrict this in production by setting CORS_ORIGINS env var
+
+    # ── CORS (allow frontend on any port in dev) ──────────────────────────
     allowed_origins = os.environ.get("CORS_ORIGINS", "*")
     CORS(app, origins=allowed_origins)
-    
-    # Configuration
+
+    # ── Database ──────────────────────────────────────────────────────────
     app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
         'DATABASE_URL', 'sqlite:///smartcourse.db'
     )
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-    
-    # Initialize DB
+
+    # ── JWT ───────────────────────────────────────────────────────────────
+    app.config['JWT_SECRET_KEY']          = os.environ.get('JWT_SECRET_KEY', 'cf-dev-secret-change-in-prod-2026')
+    app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(days=7)
+
+    # ── Init extensions ───────────────────────────────────────────────────
     db.init_app(app)
+    bcrypt.init_app(app)
+    jwt.init_app(app)
+
+    # ── Import ALL models so SQLAlchemy creates the tables ────────────────
+    with app.app_context():
+        from .models.course  import Course, SearchHistory, Bookmark
+        from .models.user    import User, Follow
+        from .models.problem import Problem, SolvedProblem, Submission
+        from .models.course_challenge import CourseChallenge
+
+    # ── Register blueprints ───────────────────────────────────────────────
+    from .routes.main      import main_bp
+    from .routes.auth      import auth_bp
+    from .routes.challenges import challenges_bp
+    from .routes.profile   import profile_bp
+    from .routes.bookmarks import bookmarks_bp
+    from .routes.social    import social_bp
+    from .routes.course_challenges import course_challenges_bp
     
-    # Register blueprints
-    from .routes.main import main_bp
     app.register_blueprint(main_bp)
-    
+    app.register_blueprint(auth_bp,              url_prefix='/api/auth')
+    app.register_blueprint(challenges_bp,        url_prefix='/api/problems')
+    app.register_blueprint(profile_bp,           url_prefix='/api/profile')
+    app.register_blueprint(bookmarks_bp,         url_prefix='/api/bookmarks')
+    app.register_blueprint(social_bp,            url_prefix='/api')
+    app.register_blueprint(course_challenges_bp, url_prefix='/api/course-challenge')
+
+    # ── Create tables ─────────────────────────────────────────────────────
     with app.app_context():
         db.create_all()
-        
+
     return app
