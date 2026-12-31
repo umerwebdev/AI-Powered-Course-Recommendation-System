@@ -14,7 +14,6 @@ PROBLEMS = [
         "title": "Two Sum",
         "difficulty": "easy",
         "tags": "Array,Hash Table",
-        "acceptance": "51.2%",
         "entry_point": "twoSum",
         "description": "Given an array of integers `nums` and an integer `target`, return indices of the two numbers such that they add up to `target`.\n\nYou may assume that each input would have **exactly one solution**, and you may not use the same element twice.\n\nYou can return the answer in any order.",
         "examples": [
@@ -44,7 +43,6 @@ PROBLEMS = [
         "title": "Valid Parentheses",
         "difficulty": "easy",
         "tags": "String,Stack",
-        "acceptance": "40.8%",
         "entry_point": "isValid",
         "description": "Given a string `s` containing just the characters `'('`, `')'`, `'{'`, `'}'`, `'['` and `']'`, determine if the input string is valid.\n\nAn input string is valid if:\n1. Open brackets must be closed by the same type of brackets.\n2. Open brackets must be closed in the correct order.\n3. Every close bracket has a corresponding open bracket of the same type.",
         "examples": [
@@ -74,7 +72,6 @@ PROBLEMS = [
         "title": "Palindrome Number",
         "difficulty": "easy",
         "tags": "Math",
-        "acceptance": "54.8%",
         "entry_point": "isPalindrome",
         "description": "Given an integer `x`, return `true` if `x` is a **palindrome**, and `false` otherwise.\n\nAn integer is a palindrome when it reads the same forward and backward.",
         "examples": [
@@ -101,7 +98,6 @@ PROBLEMS = [
         "title": "Reverse String",
         "difficulty": "easy",
         "tags": "Two Pointers,String",
-        "acceptance": "77.5%",
         "entry_point": "reverseString",
         "description": "Write a function that reverses an array of characters in-place.\n\nYou must do this by modifying the input array in-place with `O(1)` extra memory. Return the reversed array.",
         "examples": [
@@ -126,7 +122,6 @@ PROBLEMS = [
         "title": "FizzBuzz",
         "difficulty": "easy",
         "tags": "Math,Simulation",
-        "acceptance": "71.2%",
         "entry_point": "fizzBuzz",
         "description": "Given an integer `n`, return a string array `answer` (1-indexed) where:\n- `answer[i] == 'FizzBuzz'` if `i` is divisible by 3 and 5.\n- `answer[i] == 'Fizz'` if `i` is divisible by 3.\n- `answer[i] == 'Buzz'` if `i` is divisible by 5.\n- `answer[i] == f'{i}'` (as a string) if none of the above conditions are true.",
         "examples": [
@@ -151,7 +146,6 @@ PROBLEMS = [
         "title": "Binary Search",
         "difficulty": "easy",
         "tags": "Array,Binary Search",
-        "acceptance": "56.8%",
         "entry_point": "search",
         "description": "Given an array of integers `nums` which is sorted in ascending order, and an integer `target`, write a function to search `target` in `nums`. If `target` exists, then return its index. Otherwise, return `-1`.\n\nYou must write an algorithm with `O(log n)` runtime complexity.",
         "examples": [
@@ -179,7 +173,6 @@ PROBLEMS = [
         "title": "Maximum Subarray",
         "difficulty": "medium",
         "tags": "Array,DP,Divide and Conquer",
-        "acceptance": "50.4%",
         "entry_point": "maxSubArray",
         "description": "Given an integer array `nums`, find the subarray with the largest sum, and return its sum (Kadane's Algorithm).",
         "examples": [
@@ -206,7 +199,6 @@ PROBLEMS = [
         "title": "Container With Most Water",
         "difficulty": "medium",
         "tags": "Array,Two Pointers,Greedy",
-        "acceptance": "54.9%",
         "entry_point": "maxArea",
         "description": "You are given an integer array `height` of length `n`. There are `n` vertical lines drawn such that the two endpoints of the `i-th` line are `(i, 0)` and `(i, height[i])`.\n\nFind two lines that together with the x-axis form a container, such that the container contains the most water.\n\nReturn the maximum amount of water a container can store.",
         "examples": [
@@ -232,7 +224,6 @@ PROBLEMS = [
         "title": "Longest Substring Without Repeating Characters",
         "difficulty": "medium",
         "tags": "Hash Table,String,Sliding Window",
-        "acceptance": "34.7%",
         "entry_point": "lengthOfLongestSubstring",
         "description": "Given a string `s`, find the length of the **longest substring** without repeating characters.",
         "examples": [
@@ -261,7 +252,6 @@ PROBLEMS = [
         "title": "Climbing Stairs",
         "difficulty": "easy",
         "tags": "Math,DP,Memoization",
-        "acceptance": "52.4%",
         "entry_point": "climbStairs",
         "description": "You are climbing a staircase. It takes `n` steps to reach the top.\n\nEach time you can either climb `1` or `2` steps. In how many distinct ways can you climb to the top?",
         "examples": [
@@ -286,7 +276,6 @@ PROBLEMS = [
         "title": "Best Time to Buy and Sell Stock",
         "difficulty": "easy",
         "tags": "Array,DP",
-        "acceptance": "54.7%",
         "entry_point": "maxProfit",
         "description": "You are given an array `prices` where `prices[i]` is the price of a given stock on the `i-th` day.\n\nYou want to maximize your profit by choosing a single day to buy one stock and choosing a different day in the future to sell that stock.\n\nReturn the maximum profit you can achieve from this transaction. If you cannot achieve any profit, return `0`.",
         "examples": [
@@ -311,7 +300,6 @@ PROBLEMS = [
         "title": "Merge Intervals",
         "difficulty": "medium",
         "tags": "Array,Sorting",
-        "acceptance": "47.4%",
         "entry_point": "merge",
         "description": "Given an array of `intervals` where `intervals[i] = [start_i, end_i]`, merge all overlapping intervals, and return an array of the non-overlapping intervals that cover all the intervals in the input.",
         "examples": [
@@ -337,7 +325,6 @@ PROBLEMS = [
         "title": "Valid Palindrome",
         "difficulty": "easy",
         "tags": "Two Pointers,String",
-        "acceptance": "45.1%",
         "entry_point": "isPalindrome",
         "description": "A phrase is a **palindrome** if, after converting all uppercase letters into lowercase letters and removing all non-alphanumeric characters, it reads the same forward and backward. Alphanumeric characters include letters and numbers.\n\nGiven a string `s`, return `true` if it is a palindrome, or `false` otherwise.",
         "examples": [
@@ -364,7 +351,6 @@ PROBLEMS = [
         "title": "Trapping Rain Water",
         "difficulty": "hard",
         "tags": "Array,Two Pointers,DP,Stack",
-        "acceptance": "60.4%",
         "entry_point": "trap",
         "description": "Given `n` non-negative integers representing an elevation map where the width of each bar is `1`, compute how much water it can trap after raining.",
         "examples": [
@@ -390,7 +376,6 @@ PROBLEMS = [
         "title": "3Sum",
         "difficulty": "medium",
         "tags": "Array,Two Pointers,Sorting",
-        "acceptance": "33.5%",
         "entry_point": "threeSum",
         "description": "Given an integer array nums, return all the triplets `[nums[i], nums[j], nums[k]]` such that `i != j`, `i != k`, and `j != k`, and `nums[i] + nums[j] + nums[k] == 0`.\n\nNotice that the solution set must not contain duplicate triplets.",
         "examples": [
@@ -410,8 +395,179 @@ PROBLEMS = [
             {"input": [[0, 0, 0]], "expected": [[0, 0, 0]], "hidden": False},
             {"input": [[-2, 0, 1, 1, 2]], "expected": [[-2, 0, 2], [-2, 1, 1]], "hidden": True}
         ]
-    }
+    },
+    # ── Practical challenges used by course tests ──
+       {'slug': 'word-count',
+      'title': 'Word Count',
+      'difficulty': 'easy',
+      'tags': 'Text,Hash Table',
+      'entry_point': 'wordCount',
+      'description': 'Count how often each word appears in `text`.\n'
+                     '\n'
+                     'Treat words as the same when they differ only in upper and lower case, and return the words in lower case. Words are separated by spaces, '
+                     'and the text has no punctuation. Return an object (a dictionary in Python) that maps each word to its count.',
+      'examples': [{'input': 'text = "the cat and the dog"', 'output': '{"the": 2, "cat": 1, "and": 1, "dog": 1}', 'explanation': '"the" appears twice.'}],
+      'constraints': ['0 <= text.length <= 10^4', 'Words may be separated by more than one space'],
+      'starter_python': 'def wordCount(text: str):\n    # Write your solution here\n    pass\n',
+      'starter_javascript': 'function wordCount(text) {\n    // Write your solution here\n}\n',
+      'test_cases': [{'input': ['the cat and the dog'], 'expected': {'the': 2, 'cat': 1, 'and': 1, 'dog': 1}, 'hidden': False},
+                     {'input': ['Go go GO'], 'expected': {'go': 3}, 'hidden': False},
+                     {'input': [''], 'expected': {}, 'hidden': True},
+                     {'input': ['  spaces   in  between spaces '], 'expected': {'spaces': 2, 'in': 1, 'between': 1}, 'hidden': True}]},
+     {'slug': 'group-totals',
+      'title': 'Group Totals',
+      'difficulty': 'easy',
+      'tags': 'Data,Hash Table',
+      'entry_point': 'groupTotals',
+      'description': 'You are given `rows`, a list of sales. Each sale has a `category` and an `amount`.\n'
+                     '\n'
+                     'Return an object (a dictionary in Python) that maps each category to the total of its amounts. This is what `GROUP BY` does in SQL and '
+                     '`groupby` does in pandas.',
+      'examples': [{'input': 'rows = [{"category": "books", "amount": 10}, {"category": "books", "amount": 5}]',
+                    'output': '{"books": 15}',
+                    'explanation': '10 + 5 = 15.'}],
+      'constraints': ['0 <= rows.length <= 10^4', 'Amounts are whole numbers and may be negative'],
+      'starter_python': 'def groupTotals(rows: list[dict]):\n    # Write your solution here\n    pass\n',
+      'starter_javascript': 'function groupTotals(rows) {\n    // Write your solution here\n}\n',
+      'test_cases': [{'input': [[{'category': 'books', 'amount': 10}, {'category': 'toys', 'amount': 7}, {'category': 'books', 'amount': 5}]],
+                      'expected': {'books': 15, 'toys': 7},
+                      'hidden': False},
+                     {'input': [[]], 'expected': {}, 'hidden': False},
+                     {'input': [[{'category': 'a', 'amount': 5}, {'category': 'a', 'amount': -5}]], 'expected': {'a': 0}, 'hidden': True},
+                     {'input': [[{'category': 'x', 'amount': 1}, {'category': 'y', 'amount': 2}, {'category': 'z', 'amount': 3}, {'category': 'x', 'amount': 4}]],
+                      'expected': {'x': 5, 'y': 2, 'z': 3},
+                      'hidden': True}]},
+     {'slug': 'moving-average',
+      'title': 'Moving Average',
+      'difficulty': 'medium',
+      'tags': 'Data,Array,Sliding Window',
+      'entry_point': 'movingAverage',
+      'description': 'Return the average of every group of `k` neighbouring values in `values`, from left to right. Moving averages are used to smooth charts and '
+                     'time series.\n'
+                     '\n'
+                     'If there are fewer than `k` values, return an empty list. Do not round the results.',
+      'examples': [{'input': 'values = [1, 2, 3, 4], k = 2', 'output': '[1.5, 2.5, 3.5]', 'explanation': 'The averages of (1,2), (2,3) and (3,4).'}],
+      'constraints': ['0 <= values.length <= 10^5', '1 <= k <= 10^5'],
+      'starter_python': 'def movingAverage(values: list[float], k: int):\n    # Write your solution here\n    pass\n',
+      'starter_javascript': 'function movingAverage(values, k) {\n    // Write your solution here\n}\n',
+      'test_cases': [{'input': [[1, 2, 3, 4], 2], 'expected': [1.5, 2.5, 3.5], 'hidden': False},
+                     {'input': [[5, 5, 5], 3], 'expected': [5], 'hidden': False},
+                     {'input': [[1, 2], 3], 'expected': [], 'hidden': True},
+                     {'input': [[10, -10, 20, 0, 5], 1], 'expected': [10, -10, 20, 0, 5], 'hidden': True},
+                     {'input': [[1, 2, 3, 4, 5, 6], 4], 'expected': [2.5, 3.5, 4.5], 'hidden': True}]},
+     {'slug': 'slugify',
+      'title': 'Make a URL Slug',
+      'difficulty': 'easy',
+      'tags': 'Web,String',
+      'entry_point': 'slugify',
+      'description': 'Turn a page title into the last part of a web address.\n'
+                     '\n'
+                     '1. Change letters to lower case.\n'
+                     '2. Replace every run of characters that are not `a-z` or `0-9` with a single hyphen.\n'
+                     '3. Remove hyphens from the start and end.',
+      'examples': [{'input': 'title = "Hello, World!"',
+                    'output': '"hello-world"',
+                    'explanation': 'The comma and space become one hyphen, and the final hyphen is removed.'}],
+      'constraints': ['0 <= title.length <= 1000'],
+      'starter_python': 'def slugify(title: str):\n    # Write your solution here\n    pass\n',
+      'starter_javascript': 'function slugify(title) {\n    // Write your solution here\n}\n',
+      'test_cases': [{'input': ['Hello, World!'], 'expected': 'hello-world', 'hidden': False},
+                     {'input': ['10 Tips   for CSS'], 'expected': '10-tips-for-css', 'hidden': False},
+                     {'input': ['--Already--slugged--'], 'expected': 'already-slugged', 'hidden': True},
+                     {'input': ['!!!'], 'expected': '', 'hidden': True}]},
+     {'slug': 'paginate',
+      'title': 'Paginate Results',
+      'difficulty': 'easy',
+      'tags': 'Web,Array',
+      'entry_point': 'paginate',
+      'description': 'An API returns long lists one page at a time. Given `items`, a `page` number starting at 1 and a page size `size`, return an object (a '
+                     'dictionary in Python) with:\n'
+                     '\n'
+                     '- `items`: the items on that page, or an empty list if the page does not exist\n'
+                     '- `pages`: the total number of pages',
+      'examples': [{'input': 'items = [1, 2, 3, 4, 5], page = 2, size = 2',
+                    'output': '{"items": [3, 4], "pages": 3}',
+                    'explanation': 'Five items make three pages of up to two.'}],
+      'constraints': ['0 <= items.length <= 10^4', '1 <= page, size <= 10^4'],
+      'starter_python': 'def paginate(items: list, page: int, size: int):\n    # Write your solution here\n    pass\n',
+      'starter_javascript': 'function paginate(items, page, size) {\n    // Write your solution here\n}\n',
+      'test_cases': [{'input': [[1, 2, 3, 4, 5], 2, 2], 'expected': {'items': [3, 4], 'pages': 3}, 'hidden': False},
+                     {'input': [[1, 2, 3], 1, 5], 'expected': {'items': [1, 2, 3], 'pages': 1}, 'hidden': False},
+                     {'input': [[1, 2, 3], 4, 1], 'expected': {'items': [], 'pages': 3}, 'hidden': True},
+                     {'input': [[], 1, 10], 'expected': {'items': [], 'pages': 0}, 'hidden': True},
+                     {'input': [[1, 2, 3, 4], 2, 2], 'expected': {'items': [3, 4], 'pages': 2}, 'hidden': True}]},
+     {'slug': 'parse-query-string',
+      'title': 'Parse a Query String',
+      'difficulty': 'medium',
+      'tags': 'Web,String,Hash Table',
+      'entry_point': 'parseQuery',
+      'description': 'The part of a web address after `?` holds parameters, such as `page=2&sort=price`.\n'
+                     '\n'
+                     'Return an object (a dictionary in Python) that maps each name to its value, following these rules:\n'
+                     '\n'
+                     '- The query may start with `?`. Ignore it.\n'
+                     '- A name without `=` has the value `""`.\n'
+                     '- Split each part at its first `=` only.\n'
+                     '- If a name is repeated, keep the last value.\n'
+                     '- Ignore empty parts, as in `a=1&&b=2`.\n'
+                     '\n'
+                     'All values stay strings, and you do not need to decode `%20`.',
+      'examples': [{'input': 'query = "?page=2&sort=price"', 'output': '{"page": "2", "sort": "price"}', 'explanation': 'Both values are strings.'}],
+      'constraints': ['0 <= query.length <= 10^4'],
+      'starter_python': 'def parseQuery(query: str):\n    # Write your solution here\n    pass\n',
+      'starter_javascript': 'function parseQuery(query) {\n    // Write your solution here\n}\n',
+      'test_cases': [{'input': ['?page=2&sort=price'], 'expected': {'page': '2', 'sort': 'price'}, 'hidden': False},
+                     {'input': ['debug&a=1&a=2'], 'expected': {'debug': '', 'a': '2'}, 'hidden': False},
+                     {'input': [''], 'expected': {}, 'hidden': True},
+                     {'input': ['x=a=b&&y='], 'expected': {'x': 'a=b', 'y': ''}, 'hidden': True}]},
+     {'slug': 'flatten-object',
+      'title': 'Flatten Nested Data',
+      'difficulty': 'medium',
+      'tags': 'Text,Recursion,Hash Table',
+      'entry_point': 'flatten',
+      'description': 'Data from an API is often nested. Turn a nested object (a dictionary in Python) into a flat one by joining the names with dots.\n'
+                     '\n'
+                     'Only objects are flattened. Lists and other values stay as they are. Every nested object has at least one name.',
+      'examples': [{'input': 'data = {"user": {"name": "Sara", "address": {"city": "Lahore"}}}',
+                    'output': '{"user.name": "Sara", "user.address.city": "Lahore"}',
+                    'explanation': 'Each path becomes one name.'}],
+      'constraints': ['The data is at most 50 levels deep', 'Names do not contain dots'],
+      'starter_python': 'def flatten(data: dict):\n    # Write your solution here\n    pass\n',
+      'starter_javascript': 'function flatten(data) {\n    // Write your solution here\n}\n',
+      'test_cases': [{'input': [{'user': {'name': 'Sara', 'address': {'city': 'Lahore'}}}],
+                      'expected': {'user.name': 'Sara', 'user.address.city': 'Lahore'},
+                      'hidden': False},
+                     {'input': [{'a': 1, 'b': [1, 2]}], 'expected': {'a': 1, 'b': [1, 2]}, 'hidden': False},
+                     {'input': [{}], 'expected': {}, 'hidden': True},
+                     {'input': [{'a': {'b': {'c': None}}, 'd': False}], 'expected': {'a.b.c': None, 'd': False}, 'hidden': True}]},
+     {'slug': 'match-route',
+      'title': 'Match a Route',
+      'difficulty': 'medium',
+      'tags': 'Web,String',
+      'entry_point': 'matchRoute',
+      'description': 'Web frameworks match an address against patterns such as `/users/:id`. A part that starts with `:` accepts any single non-empty value and '
+                     'gives it a name.\n'
+                     '\n'
+                     'Return an object (a dictionary in Python) of the named values if `path` matches `pattern`. If it does not match, return `null` (`None` in '
+                     'Python). A pattern without named parts that matches returns an empty object.',
+      'examples': [{'input': 'pattern = "/users/:id", path = "/users/42"', 'output': '{"id": "42"}', 'explanation': ':id accepts "42".'},
+                   {'input': 'pattern = "/users/:id", path = "/posts/42"', 'output': 'null', 'explanation': '"users" and "posts" differ.'}],
+      'constraints': ['pattern and path start with /', 'Neither ends with /, except "/" itself'],
+      'starter_python': 'def matchRoute(pattern: str, path: str):\n    # Write your solution here\n    pass\n',
+      'starter_javascript': 'function matchRoute(pattern, path) {\n    // Write your solution here\n}\n',
+      'test_cases': [{'input': ['/users/:id', '/users/42'], 'expected': {'id': '42'}, 'hidden': False},
+                     {'input': ['/users/:id', '/posts/42'], 'expected': None, 'hidden': False},
+                     {'input': ['/about', '/about'], 'expected': {}, 'hidden': False},
+                     {'input': ['/a/:b/c/:d', '/a/1/c/2'], 'expected': {'b': '1', 'd': '2'}, 'hidden': True},
+                     {'input': ['/users/:id', '/users/42/edit'], 'expected': None, 'hidden': True},
+                     {'input': ['/users/:id', '/users/'], 'expected': None, 'hidden': True}]},
 ]
+
+# The answers to these may be returned in any order
+for _problem in PROBLEMS:
+    if _problem["slug"] in ("two-sum", "3sum"):
+        for _case in _problem["test_cases"]:
+            _case["any_order"] = True
 
 def seed():
     app = create_app()
@@ -428,7 +584,6 @@ def seed():
                     title=p_data["title"],
                     difficulty=p_data["difficulty"],
                     tags=p_data["tags"],
-                    acceptance=p_data["acceptance"],
                     entry_point=p_data["entry_point"],
                     description=p_data["description"],
                     examples=json.dumps(p_data["examples"]),
@@ -443,7 +598,6 @@ def seed():
                 existing.title = p_data["title"]
                 existing.difficulty = p_data["difficulty"]
                 existing.tags = p_data["tags"]
-                existing.acceptance = p_data["acceptance"]
                 existing.entry_point = p_data["entry_point"]
                 existing.description = p_data["description"]
                 existing.examples = json.dumps(p_data["examples"])

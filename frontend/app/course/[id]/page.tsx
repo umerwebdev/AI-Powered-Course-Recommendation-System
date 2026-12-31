@@ -8,7 +8,7 @@ import YouTubePlayer from "../../components/YouTubePlayer";
 import { api, ApiError } from "@/lib/api";
 import { loginUrl, useAuth } from "@/lib/auth";
 import {
-  Course, Enrollment, durationLabel, platformColors, platformNames, priceLabel, youtubeId,
+  ChallengeLink, Course, CourseTest, Enrollment, difficultyColors, durationLabel, platformColors, platformNames, priceLabel, youtubeId,
 } from "@/lib/courses";
 
 interface CourseData {
@@ -16,6 +16,9 @@ interface CourseData {
   similar: Course[];
   enrollment: Enrollment | null;
   bookmarked: boolean;
+  skills: { slug: string; name: string }[];
+  test: CourseTest | null;
+  practice: ChallengeLink[];
 }
 
 export default function CoursePage() {
@@ -128,7 +131,7 @@ export default function CoursePage() {
     );
   }
 
-  const { course, similar, enrollment, bookmarked } = data;
+  const { course, similar, enrollment, bookmarked, skills, test, practice } = data;
   const platform = platformNames[course.platform] || course.platform;
   const video = youtubeId(course.url);
   const progress = draft ?? enrollment?.progress ?? 0;
@@ -162,9 +165,47 @@ export default function CoursePage() {
             <p className="text-slate-400 mb-6">by {course.instructor}</p>
             <h2 className="text-lg font-semibold text-white mb-2">About this course</h2>
             <p className="text-slate-300 leading-relaxed whitespace-pre-line break-words mb-5">{course.description}</p>
-            <div className="flex flex-wrap gap-2">
-              {course.tags.filter(Boolean).map(tag => <span key={tag} className="badge badge-blue">{tag}</span>)}
-            </div>
+            {skills.length > 0 && (
+              <>
+                <h2 className="text-lg font-semibold text-white mb-2">Skills</h2>
+                <div className="flex flex-wrap gap-2">
+                  {skills.map(s => <span key={s.slug} className="badge badge-blue">{s.name}</span>)}
+                </div>
+              </>
+            )}
+
+            {test && (
+              <section className="glass rounded-2xl p-6 border border-blue-500/20 mt-8 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-semibold text-white">{test.skill.name} test</h2>
+                  <p className="text-slate-400 text-sm mt-1">
+                    {test.passed ? "You passed this test."
+                      : test.kind === "code" ? "Solve two coding challenges to check what you learned."
+                      : "Answer 8 questions to check what you learned."}
+                  </p>
+                </div>
+                <Link href={`/course/${course.id}/test`} className={`${test.passed ? "btn-ghost" : "btn-primary"} px-6 py-3`}>
+                  <span>{test.passed ? "Passed ✓" : "Take the test"}</span>
+                </Link>
+              </section>
+            )}
+
+            {practice.length > 0 && (
+              <section className="mt-8">
+                <h2 className="text-lg font-semibold text-white mb-3">Practise with challenges</h2>
+                <ul className="space-y-2">
+                  {practice.map(c => (
+                    <li key={c.slug}>
+                      <Link href={`/challenges/${c.slug}?course=${course.id}`}
+                        className="glass glass-hover rounded-xl px-4 py-3 flex items-center justify-between gap-4 border border-blue-500/15">
+                        <span className="text-white text-sm font-medium">{c.title}{c.solved && <span className="text-green-400"> ✓</span>}</span>
+                        <span className={`text-xs capitalize ${difficultyColors[c.difficulty] || "text-slate-400"}`}>{c.difficulty}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
 
           <aside className="glass rounded-2xl p-6 border border-blue-500/20 lg:sticky lg:top-24">

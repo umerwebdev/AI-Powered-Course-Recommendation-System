@@ -1,0 +1,2148 @@
+{
+ "react": [
+  {
+   "question": "What does a React component return?",
+   "answer": "A description of the UI, usually written in JSX",
+   "others": [
+    "A CSS file",
+    "A database record",
+    "An HTTP response"
+   ]
+  },
+  {
+   "question": "Which hook stores a value that changes over time and re-renders the component?",
+   "answer": "useState",
+   "others": [
+    "useRef",
+    "useMemo",
+    "useId"
+   ]
+  },
+  {
+   "question": "How does a parent component pass data to a child?",
+   "answer": "Through props",
+   "others": [
+    "Through the URL",
+    "Through localStorage",
+    "Through CSS classes"
+   ]
+  },
+  {
+   "question": "Why does each item in a rendered list need a key?",
+   "answer": "So React can tell which items changed, moved or were removed",
+   "others": [
+    "So the list is sorted",
+    "So the items can be styled",
+    "So the browser caches the list"
+   ]
+  },
+  {
+   "question": "What does an empty dependency array in useEffect(fn, []) mean?",
+   "answer": "The effect runs after the first render only, not after later updates",
+   "others": [
+    "The effect never runs",
+    "The effect runs on every render",
+    "The effect runs only when props change"
+   ]
+  },
+  {
+   "question": "What is the correct way to add an item to an array held in state?",
+   "answer": "setItems([...items, newItem])",
+   "others": [
+    "items.push(newItem)",
+    "items = [...items, newItem]",
+    "setItems(items.push(newItem))"
+   ]
+  },
+  {
+   "question": "What is a controlled input?",
+   "answer": "An input whose value comes from React state",
+   "others": [
+    "An input that is disabled",
+    "An input with a maximum length",
+    "An input outside a form"
+   ]
+  },
+  {
+   "question": "Where may hooks such as useState be called?",
+   "answer": "At the top level of a component or custom hook",
+   "others": [
+    "Inside loops",
+    "Inside if statements",
+    "Inside event handlers"
+   ]
+  }
+ ],
+ "web-development": [
+  {
+   "question": "Which HTTP method is normally used to read data without changing it?",
+   "answer": "GET",
+   "others": [
+    "POST",
+    "DELETE",
+    "PATCH"
+   ]
+  },
+  {
+   "question": "What does the HTTP status code 404 mean?",
+   "answer": "The requested resource was not found",
+   "others": [
+    "The server crashed",
+    "The request succeeded",
+    "The user must pay"
+   ]
+  },
+  {
+   "question": "What does HTTPS add to HTTP?",
+   "answer": "Encryption between the browser and the server",
+   "others": [
+    "Faster images",
+    "A database",
+    "Automatic backups"
+   ]
+  },
+  {
+   "question": "What is the job of the front end in a web application?",
+   "answer": "Showing the interface and responding to the user",
+   "others": [
+    "Storing the database files",
+    "Assigning domain names",
+    "Backing up the server"
+   ]
+  },
+  {
+   "question": "Which format is most commonly used to exchange data with a web API?",
+   "answer": "JSON",
+   "others": [
+    "PNG",
+    "DOCX",
+    "MP3"
+   ]
+  },
+  {
+   "question": "What does DNS do?",
+   "answer": "Turns a domain name into an IP address",
+   "others": [
+    "Encrypts passwords",
+    "Compresses web pages",
+    "Checks HTML for mistakes"
+   ]
+  },
+  {
+   "question": "Why should user input also be checked on the server?",
+   "answer": "Checks in the browser can be bypassed",
+   "others": [
+    "Servers cannot read forms",
+    "It makes pages load faster",
+    "Browsers cannot check input"
+   ]
+  },
+  {
+   "question": "What is a cookie used for?",
+   "answer": "Storing small pieces of data the browser sends back to the site",
+   "others": [
+    "Styling a page",
+    "Speeding up the processor",
+    "Compiling JavaScript"
+   ]
+  }
+ ],
+ "html-css": [
+  {
+   "question": "Which element marks the main heading of a page?",
+   "answer": "<h1>",
+   "others": [
+    "<head>",
+    "<header1>",
+    "<title>"
+   ]
+  },
+  {
+   "question": "Which attribute gives an image a text alternative?",
+   "answer": "alt",
+   "others": [
+    "src",
+    "title",
+    "href"
+   ]
+  },
+  {
+   "question": "Which CSS property adds space inside an element's border?",
+   "answer": "padding",
+   "others": [
+    "margin",
+    "gap",
+    "outline"
+   ]
+  },
+  {
+   "question": "What does display: flex do?",
+   "answer": "Lays out the element's children in a flexible row or column",
+   "others": [
+    "Hides the element",
+    "Makes text bold",
+    "Fixes the element to the screen"
+   ]
+  },
+  {
+   "question": "Which selector matches elements with class=\"card\"?",
+   "answer": ".card",
+   "others": [
+    "#card",
+    "card",
+    "*card"
+   ]
+  },
+  {
+   "question": "What are media queries used for?",
+   "answer": "Applying styles depending on the screen size or device",
+   "others": [
+    "Playing video",
+    "Loading data from an API",
+    "Validating forms"
+   ]
+  },
+  {
+   "question": "Which has the highest specificity?",
+   "answer": "An id selector",
+   "others": [
+    "A class selector",
+    "An element selector",
+    "The universal selector"
+   ]
+  },
+  {
+   "question": "What does box-sizing: border-box change?",
+   "answer": "Width and height include padding and border",
+   "others": [
+    "The border is removed",
+    "The margin is counted inside the width",
+    "The element becomes a square"
+   ]
+  }
+ ],
+ "php": [
+  {
+   "question": "Where does PHP code run?",
+   "answer": "On the server",
+   "others": [
+    "In the browser",
+    "In the database",
+    "In the CSS engine"
+   ]
+  },
+  {
+   "question": "How do PHP variable names begin?",
+   "answer": "With a dollar sign",
+   "others": [
+    "With an at sign",
+    "With the word var",
+    "With a hash"
+   ]
+  },
+  {
+   "question": "Which superglobal holds data from a form sent with POST?",
+   "answer": "$_POST",
+   "others": [
+    "$_GET",
+    "$_FORM",
+    "$_SENT"
+   ]
+  },
+  {
+   "question": "What is the safest way to put user input into an SQL query?",
+   "answer": "A prepared statement with bound parameters",
+   "others": [
+    "Joining strings together",
+    "Wrapping it in quotes",
+    "Converting it to upper case"
+   ]
+  },
+  {
+   "question": "Which function should be used to store a password?",
+   "answer": "password_hash()",
+   "others": [
+    "md5()",
+    "base64_encode()",
+    "strrev()"
+   ]
+  },
+  {
+   "question": "What does Composer do?",
+   "answer": "Manages a project's PHP packages",
+   "others": [
+    "Designs page layouts",
+    "Runs the database",
+    "Compresses images"
+   ]
+  },
+  {
+   "question": "Which operator joins two strings in PHP?",
+   "answer": ".",
+   "others": [
+    "+",
+    "&",
+    ","
+   ]
+  },
+  {
+   "question": "What does htmlspecialchars() help prevent?",
+   "answer": "Cross-site scripting",
+   "others": [
+    "Slow queries",
+    "Syntax errors",
+    "Broken links"
+   ]
+  }
+ ],
+ "wordpress": [
+  {
+   "question": "What controls the overall look of a WordPress site?",
+   "answer": "The active theme",
+   "others": [
+    "The permalink",
+    "The user role",
+    "The media library"
+   ]
+  },
+  {
+   "question": "What does a plugin do?",
+   "answer": "Adds features to the site",
+   "others": [
+    "Registers a domain name",
+    "Replaces the hosting",
+    "Edits photographs"
+   ]
+  },
+  {
+   "question": "What is the difference between a post and a page?",
+   "answer": "Posts are dated entries; pages hold timeless content",
+   "others": [
+    "Pages cannot contain images",
+    "Posts cannot be public",
+    "There is no difference"
+   ]
+  },
+  {
+   "question": "Why use a child theme?",
+   "answer": "Your changes survive when the parent theme is updated",
+   "others": [
+    "It makes the site free",
+    "It doubles the storage",
+    "It removes the need for hosting"
+   ]
+  },
+  {
+   "question": "Which user role has full control of a single site?",
+   "answer": "Administrator",
+   "others": [
+    "Editor",
+    "Author",
+    "Subscriber"
+   ]
+  },
+  {
+   "question": "What are permalinks?",
+   "answer": "The permanent addresses of posts and pages",
+   "others": [
+    "Links that open in a new tab",
+    "Links to other websites",
+    "Hidden menu items"
+   ]
+  },
+  {
+   "question": "Which plugin is made for turning a WordPress site into a shop?",
+   "answer": "WooCommerce",
+   "others": [
+    "Akismet",
+    "Gutenberg",
+    "Jetpack Boost"
+   ]
+  },
+  {
+   "question": "Which is the best habit for keeping a WordPress site secure?",
+   "answer": "Keep WordPress, themes and plugins updated",
+   "others": [
+    "Use admin as the username",
+    "Install every free plugin",
+    "Turn off backups"
+   ]
+  }
+ ],
+ "shopify": [
+  {
+   "question": "What is a product variant?",
+   "answer": "A version of a product, such as a size or colour",
+   "others": [
+    "A discount code",
+    "A type of theme",
+    "A shipping company"
+   ]
+  },
+  {
+   "question": "What is a collection in an online store?",
+   "answer": "A group of related products",
+   "others": [
+    "A list of refunds",
+    "A payment method",
+    "A set of staff accounts"
+   ]
+  },
+  {
+   "question": "What does conversion rate measure?",
+   "answer": "The share of visitors who complete a purchase",
+   "others": [
+    "The speed of the site",
+    "The number of products",
+    "The exchange rate"
+   ]
+  },
+  {
+   "question": "What is an abandoned cart?",
+   "answer": "A cart with items whose owner left without buying",
+   "others": [
+    "A cart with a discount",
+    "An order that was returned",
+    "A product with no stock"
+   ]
+  },
+  {
+   "question": "In dropshipping, who ships the product to the customer?",
+   "answer": "The supplier",
+   "others": [
+    "The shop owner",
+    "The payment provider",
+    "The web host"
+   ]
+  },
+  {
+   "question": "What does a payment gateway do?",
+   "answer": "Processes customers' payments securely",
+   "others": [
+    "Designs the home page",
+    "Prints shipping labels",
+    "Writes product descriptions"
+   ]
+  },
+  {
+   "question": "What does average order value equal?",
+   "answer": "Revenue divided by number of orders",
+   "others": [
+    "Orders divided by visitors",
+    "Profit divided by products",
+    "Visitors divided by revenue"
+   ]
+  },
+  {
+   "question": "Which part of a product page helps buyers most when they cannot touch the item?",
+   "answer": "Clear photos and an accurate description",
+   "others": [
+    "A long menu",
+    "Background music",
+    "A visitor counter"
+   ]
+  }
+ ],
+ "java": [
+  {
+   "question": "Which method is the entry point of a Java program?",
+   "answer": "public static void main(String[] args)",
+   "others": [
+    "public void start()",
+    "static int run()",
+    "void init(String args)"
+   ]
+  },
+  {
+   "question": "What does the JVM do?",
+   "answer": "Runs compiled Java bytecode",
+   "others": [
+    "Edits source code",
+    "Stores database tables",
+    "Draws web pages"
+   ]
+  },
+  {
+   "question": "Which keyword creates a subclass?",
+   "answer": "extends",
+   "others": [
+    "implements",
+    "inherits",
+    "super"
+   ]
+  },
+  {
+   "question": "How should two strings be compared for equal text?",
+   "answer": "a.equals(b)",
+   "others": [
+    "a == b",
+    "a = b",
+    "a.same(b)"
+   ]
+  },
+  {
+   "question": "What is an interface?",
+   "answer": "A contract of methods a class agrees to provide",
+   "others": [
+    "A graphical window",
+    "A type of loop",
+    "A private class"
+   ]
+  },
+  {
+   "question": "Which collection stores key and value pairs?",
+   "answer": "HashMap",
+   "others": [
+    "ArrayList",
+    "HashSet",
+    "LinkedList"
+   ]
+  },
+  {
+   "question": "What does the final keyword do to a variable?",
+   "answer": "Stops it being reassigned",
+   "others": [
+    "Deletes it after use",
+    "Makes it visible everywhere",
+    "Turns it into a string"
+   ]
+  },
+  {
+   "question": "What happens when a method declares a checked exception?",
+   "answer": "Callers must catch it or declare it too",
+   "others": [
+    "The program always stops",
+    "The exception is ignored",
+    "The method cannot return a value"
+   ]
+  }
+ ],
+ "cpp": [
+  {
+   "question": "What does a pointer hold?",
+   "answer": "A memory address",
+   "others": [
+    "A file name",
+    "A copy of a function's source",
+    "A random number"
+   ]
+  },
+  {
+   "question": "What is the index of the first element of an array?",
+   "answer": "0",
+   "others": [
+    "1",
+    "-1",
+    "It depends on the size"
+   ]
+  },
+  {
+   "question": "Which header is needed for printf in C?",
+   "answer": "<stdio.h>",
+   "others": [
+    "<math.h>",
+    "<string.h>",
+    "<print.h>"
+   ]
+  },
+  {
+   "question": "What does the & operator give in &x?",
+   "answer": "The address of x",
+   "others": [
+    "The square of x",
+    "The size of x",
+    "The negative of x"
+   ]
+  },
+  {
+   "question": "Memory obtained with malloc should be released with what?",
+   "answer": "free",
+   "others": [
+    "delete",
+    "clear",
+    "remove"
+   ]
+  },
+  {
+   "question": "In C++, what runs automatically when an object is destroyed?",
+   "answer": "Its destructor",
+   "others": [
+    "Its constructor",
+    "main",
+    "A template"
+   ]
+  },
+  {
+   "question": "What does passing by reference allow a function to do?",
+   "answer": "Change the caller's variable",
+   "others": [
+    "Run on another computer",
+    "Avoid being compiled",
+    "Return two types"
+   ]
+  },
+  {
+   "question": "Which character ends a C string?",
+   "answer": "The null character '\\0'",
+   "others": [
+    "A newline",
+    "A full stop",
+    "A space"
+   ]
+  }
+ ],
+ "go": [
+  {
+   "question": "Which keyword starts a new goroutine?",
+   "answer": "go",
+   "others": [
+    "run",
+    "async",
+    "thread"
+   ]
+  },
+  {
+   "question": "What are channels used for?",
+   "answer": "Passing values between goroutines",
+   "others": [
+    "Reading web pages",
+    "Declaring constants",
+    "Formatting code"
+   ]
+  },
+  {
+   "question": "How does Go normally report that something failed?",
+   "answer": "By returning an error value",
+   "others": [
+    "By throwing an exception",
+    "By printing and exiting",
+    "By returning a string"
+   ]
+  },
+  {
+   "question": "What does := do inside a function?",
+   "answer": "Declares and assigns a variable",
+   "others": [
+    "Compares two values",
+    "Declares a constant",
+    "Creates a pointer"
+   ]
+  },
+  {
+   "question": "What does defer do?",
+   "answer": "Runs a call when the surrounding function returns",
+   "others": [
+    "Runs a call in another thread",
+    "Skips a call",
+    "Repeats a call"
+   ]
+  },
+  {
+   "question": "How does a type satisfy an interface in Go?",
+   "answer": "By having the interface's methods",
+   "others": [
+    "By using the implements keyword",
+    "By extending a class",
+    "By importing the interface"
+   ]
+  },
+  {
+   "question": "Which names can be used from other packages?",
+   "answer": "Names that start with a capital letter",
+   "others": [
+    "Names that start with an underscore",
+    "All names",
+    "Names marked public"
+   ]
+  },
+  {
+   "question": "Which type grows as items are appended?",
+   "answer": "A slice",
+   "others": [
+    "An array",
+    "A struct",
+    "A constant"
+   ]
+  }
+ ],
+ "databases": [
+  {
+   "question": "Which SQL statement reads rows from a table?",
+   "answer": "SELECT",
+   "others": [
+    "UPDATE",
+    "INSERT",
+    "DROP"
+   ]
+  },
+  {
+   "question": "What does a primary key do?",
+   "answer": "Identifies each row uniquely",
+   "others": [
+    "Encrypts the table",
+    "Sorts the columns",
+    "Stores the password"
+   ]
+  },
+  {
+   "question": "Which clause filters rows before grouping?",
+   "answer": "WHERE",
+   "others": [
+    "HAVING",
+    "ORDER BY",
+    "LIMIT"
+   ]
+  },
+  {
+   "question": "What does an INNER JOIN return?",
+   "answer": "Only rows with a match in both tables",
+   "others": [
+    "All rows from both tables",
+    "Only rows without a match",
+    "The first row of each table"
+   ]
+  },
+  {
+   "question": "What is a foreign key?",
+   "answer": "A column that refers to a key in another table",
+   "others": [
+    "A key from another country",
+    "A backup of the primary key",
+    "A column that is always empty"
+   ]
+  },
+  {
+   "question": "What is the main benefit of an index?",
+   "answer": "Faster lookups on the indexed columns",
+   "others": [
+    "Smaller tables",
+    "Stronger passwords",
+    "Fewer columns"
+   ]
+  },
+  {
+   "question": "Which clause is used with aggregates such as COUNT to get one row per category?",
+   "answer": "GROUP BY",
+   "others": [
+    "ORDER BY",
+    "DISTINCT ON",
+    "UNION"
+   ]
+  },
+  {
+   "question": "What does a transaction guarantee when it is rolled back?",
+   "answer": "None of its changes are kept",
+   "others": [
+    "Half of its changes are kept",
+    "The table is deleted",
+    "The database restarts"
+   ]
+  }
+ ],
+ "git": [
+  {
+   "question": "What does git commit do?",
+   "answer": "Records staged changes in the local history",
+   "others": [
+    "Uploads changes to GitHub",
+    "Deletes old files",
+    "Downloads a repository"
+   ]
+  },
+  {
+   "question": "Which command sends local commits to a remote repository?",
+   "answer": "git push",
+   "others": [
+    "git pull",
+    "git fetch",
+    "git add"
+   ]
+  },
+  {
+   "question": "What is a branch?",
+   "answer": "An independent line of development",
+   "others": [
+    "A copy of GitHub",
+    "A deleted commit",
+    "A type of file"
+   ]
+  },
+  {
+   "question": "What does git pull do?",
+   "answer": "Fetches remote changes and integrates them",
+   "others": [
+    "Uploads your commits",
+    "Creates a repository",
+    "Lists all branches"
+   ]
+  },
+  {
+   "question": "What is a merge conflict?",
+   "answer": "Two changes to the same lines that Git cannot combine by itself",
+   "others": [
+    "A failed internet connection",
+    "A missing password",
+    "A file that is too large"
+   ]
+  },
+  {
+   "question": "What is a pull request?",
+   "answer": "A proposal to review and merge changes",
+   "others": [
+    "A request for a password",
+    "A command that downloads files",
+    "A way to delete a branch"
+   ]
+  },
+  {
+   "question": "What should be listed in .gitignore?",
+   "answer": "Files Git should not track, such as secrets and build output",
+   "others": [
+    "The names of contributors",
+    "Commit messages",
+    "Branch names"
+   ]
+  },
+  {
+   "question": "Which command creates and stages nothing but shows what has changed?",
+   "answer": "git status",
+   "others": [
+    "git commit",
+    "git merge",
+    "git init"
+   ]
+  }
+ ],
+ "devops": [
+  {
+   "question": "What is a container?",
+   "answer": "A lightweight package holding an application and its dependencies",
+   "others": [
+    "A physical server",
+    "A programming language",
+    "A type of firewall"
+   ]
+  },
+  {
+   "question": "What is a Docker image?",
+   "answer": "A read-only template used to create containers",
+   "others": [
+    "A screenshot of an app",
+    "A running process",
+    "A network cable"
+   ]
+  },
+  {
+   "question": "What does Kubernetes do?",
+   "answer": "Runs and manages containers across machines",
+   "others": [
+    "Edits source code",
+    "Designs databases",
+    "Sends email"
+   ]
+  },
+  {
+   "question": "What does CI stand for in CI/CD?",
+   "answer": "Continuous integration",
+   "others": [
+    "Cloud interface",
+    "Code inspection",
+    "Central infrastructure"
+   ]
+  },
+  {
+   "question": "What is infrastructure as code?",
+   "answer": "Describing servers and networks in versioned files",
+   "others": [
+    "Writing code on a server",
+    "Buying servers online",
+    "Coding without an editor"
+   ]
+  },
+  {
+   "question": "What is a benefit of auto scaling in the cloud?",
+   "answer": "Capacity follows demand",
+   "others": [
+    "Bugs are fixed automatically",
+    "Passwords are not needed",
+    "Code runs without testing"
+   ]
+  },
+  {
+   "question": "In a Dockerfile, which instruction sets the base image?",
+   "answer": "FROM",
+   "others": [
+    "RUN",
+    "COPY",
+    "EXPOSE"
+   ]
+  },
+  {
+   "question": "What is a rolling update?",
+   "answer": "Replacing old instances gradually so the service stays up",
+   "others": [
+    "Turning everything off to update",
+    "Updating only on weekends",
+    "Undoing the last release"
+   ]
+  }
+ ],
+ "cybersecurity": [
+  {
+   "question": "What is phishing?",
+   "answer": "Tricking people into revealing information through fake messages",
+   "others": [
+    "Scanning for open ports",
+    "Encrypting a disk",
+    "Guessing file names"
+   ]
+  },
+  {
+   "question": "What does two-factor authentication add?",
+   "answer": "A second proof of identity besides the password",
+   "others": [
+    "A second password hint",
+    "A second username",
+    "A faster login"
+   ]
+  },
+  {
+   "question": "What do the letters CIA stand for in information security?",
+   "answer": "Confidentiality, integrity, availability",
+   "others": [
+    "Control, identity, access",
+    "Code, internet, audit",
+    "Cipher, intrusion, attack"
+   ]
+  },
+  {
+   "question": "What must an ethical hacker have before testing a system?",
+   "answer": "Written permission from the owner",
+   "others": [
+    "A faster computer",
+    "The source code",
+    "The administrator password"
+   ]
+  },
+  {
+   "question": "What is SQL injection?",
+   "answer": "Putting SQL into input so the database runs it",
+   "others": [
+    "Speeding up a query",
+    "Copying a database",
+    "Adding a column"
+   ]
+  },
+  {
+   "question": "What does a firewall do?",
+   "answer": "Allows or blocks network traffic by rules",
+   "others": [
+    "Cools the server",
+    "Backs up files",
+    "Creates passwords"
+   ]
+  },
+  {
+   "question": "Why are passwords hashed with a salt?",
+   "answer": "So identical passwords have different hashes",
+   "others": [
+    "So they can be read later",
+    "So they take less space",
+    "So they can be emailed"
+   ]
+  },
+  {
+   "question": "What is ransomware?",
+   "answer": "Malware that locks data and demands payment",
+   "others": [
+    "A free antivirus",
+    "A password manager",
+    "A type of firewall"
+   ]
+  }
+ ],
+ "data-science": [
+  {
+   "question": "What is usually the first step after collecting raw data?",
+   "answer": "Cleaning and checking it",
+   "others": [
+    "Publishing the results",
+    "Choosing chart colours",
+    "Deleting the columns"
+   ]
+  },
+  {
+   "question": "Which measure of centre is least affected by extreme values?",
+   "answer": "Median",
+   "others": [
+    "Mean",
+    "Range",
+    "Variance"
+   ]
+  },
+  {
+   "question": "What does a correlation of 0.9 between two variables show?",
+   "answer": "They tend to rise together, but one may not cause the other",
+   "others": [
+    "One certainly causes the other",
+    "They are unrelated",
+    "They fall together"
+   ]
+  },
+  {
+   "question": "Which chart best shows how a value changes over time?",
+   "answer": "A line chart",
+   "others": [
+    "A pie chart",
+    "A histogram",
+    "A box plot"
+   ]
+  },
+  {
+   "question": "What does standard deviation describe?",
+   "answer": "How spread out the values are",
+   "others": [
+    "The most common value",
+    "The number of rows",
+    "The largest value"
+   ]
+  },
+  {
+   "question": "Which Python library is best known for data tables?",
+   "answer": "pandas",
+   "others": [
+    "Flask",
+    "Pygame",
+    "Requests"
+   ]
+  },
+  {
+   "question": "What is a histogram used for?",
+   "answer": "Showing how the values of one variable are distributed",
+   "others": [
+    "Showing parts of a whole",
+    "Showing a map",
+    "Showing a process"
+   ]
+  },
+  {
+   "question": "Why take a random sample?",
+   "answer": "To represent the population fairly without measuring everyone",
+   "others": [
+    "To make the data smaller only",
+    "To remove errors in the data",
+    "To prove the result in advance"
+   ]
+  }
+ ],
+ "machine-learning": [
+  {
+   "question": "What does supervised learning need?",
+   "answer": "Examples labelled with the correct answer",
+   "others": [
+    "Data with no labels",
+    "A human watching the screen",
+    "A robot"
+   ]
+  },
+  {
+   "question": "What is overfitting?",
+   "answer": "Fitting the training data so closely that new data is predicted badly",
+   "others": [
+    "Training for too short a time",
+    "Using too little memory",
+    "Having too many test rows"
+   ]
+  },
+  {
+   "question": "Why keep a separate test set?",
+   "answer": "To measure performance on data the model has not seen",
+   "others": [
+    "To train the model faster",
+    "To store backups",
+    "To add more labels"
+   ]
+  },
+  {
+   "question": "Which task is classification?",
+   "answer": "Deciding whether an email is spam",
+   "others": [
+    "Predicting tomorrow's temperature",
+    "Grouping customers without labels",
+    "Compressing an image"
+   ]
+  },
+  {
+   "question": "What does gradient descent do?",
+   "answer": "Adjusts parameters step by step to reduce the error",
+   "others": [
+    "Sorts the data",
+    "Removes missing values",
+    "Draws the network"
+   ]
+  },
+  {
+   "question": "When classes are very uneven, which measure is more useful than accuracy?",
+   "answer": "F1 score",
+   "others": [
+    "Number of rows",
+    "Training time",
+    "File size"
+   ]
+  },
+  {
+   "question": "What is clustering?",
+   "answer": "Grouping similar items without labels",
+   "others": [
+    "Predicting a number",
+    "Labelling images by hand",
+    "Splitting text into words"
+   ]
+  },
+  {
+   "question": "What does an activation function add to a neural network?",
+   "answer": "Non-linearity",
+   "others": [
+    "More data",
+    "Labels",
+    "A user interface"
+   ]
+  }
+ ],
+ "mobile": [
+  {
+   "question": "Which language is used to write Flutter apps?",
+   "answer": "Dart",
+   "others": [
+    "PHP",
+    "Ruby",
+    "C#"
+   ]
+  },
+  {
+   "question": "Which languages are most common for native Android apps?",
+   "answer": "Kotlin and Java",
+   "others": [
+    "Swift and Objective-C",
+    "PHP and SQL",
+    "HTML and CSS"
+   ]
+  },
+  {
+   "question": "Which language does Apple recommend for new iOS apps?",
+   "answer": "Swift",
+   "others": [
+    "Kotlin",
+    "Dart",
+    "Perl"
+   ]
+  },
+  {
+   "question": "What is the benefit of a cross-platform framework?",
+   "answer": "One codebase for Android and iOS",
+   "others": [
+    "Apps never need testing",
+    "Apps need no device",
+    "Apps cost nothing to publish"
+   ]
+  },
+  {
+   "question": "In Flutter, what is almost everything on the screen?",
+   "answer": "A widget",
+   "others": [
+    "An activity",
+    "A servlet",
+    "A table"
+   ]
+  },
+  {
+   "question": "When should an app ask for location permission?",
+   "answer": "When a feature needs it, with a clear reason",
+   "others": [
+    "Always on first launch",
+    "Never, it can read it anyway",
+    "After it is uninstalled"
+   ]
+  },
+  {
+   "question": "What should an app do with slow network calls?",
+   "answer": "Run them in the background so the screen stays responsive",
+   "others": [
+    "Run them on the main thread",
+    "Repeat them forever",
+    "Hide the app"
+   ]
+  },
+  {
+   "question": "Where are Android apps mainly published?",
+   "answer": "Google Play",
+   "others": [
+    "App Store Connect",
+    "npm",
+    "Docker Hub"
+   ]
+  }
+ ],
+ "programming": [
+  {
+   "question": "What is a variable?",
+   "answer": "A named place to store a value",
+   "others": [
+    "A type of computer",
+    "A mistake in code",
+    "A finished program"
+   ]
+  },
+  {
+   "question": "What does a loop do?",
+   "answer": "Repeats a block of code",
+   "others": [
+    "Ends the program",
+    "Stores a file",
+    "Names a function"
+   ]
+  },
+  {
+   "question": "What does an if statement do?",
+   "answer": "Runs code only when a condition is true",
+   "others": [
+    "Repeats code ten times",
+    "Imports a library",
+    "Defines a class"
+   ]
+  },
+  {
+   "question": "Why write functions?",
+   "answer": "To reuse code and split a program into clear parts",
+   "others": [
+    "To make the file longer",
+    "To avoid variables",
+    "To slow the program down"
+   ]
+  },
+  {
+   "question": "What is debugging?",
+   "answer": "Finding and fixing mistakes in a program",
+   "others": [
+    "Writing documentation",
+    "Installing software",
+    "Designing a logo"
+   ]
+  },
+  {
+   "question": "Which value type holds only true or false?",
+   "answer": "Boolean",
+   "others": [
+    "String",
+    "Integer",
+    "Array"
+   ]
+  },
+  {
+   "question": "What is an algorithm?",
+   "answer": "A step-by-step method for solving a problem",
+   "others": [
+    "A computer brand",
+    "A programming language",
+    "A kind of memory"
+   ]
+  },
+  {
+   "question": "What does a compiler do?",
+   "answer": "Translates source code into a form the machine can run",
+   "others": [
+    "Checks spelling in documents",
+    "Connects to the internet",
+    "Stores passwords"
+   ]
+  }
+ ],
+ "finance": [
+  {
+   "question": "What is compound interest?",
+   "answer": "Interest earned on the original amount and on past interest",
+   "others": [
+    "Interest paid once",
+    "A bank fee",
+    "Interest that never changes the balance"
+   ]
+  },
+  {
+   "question": "Why do investors diversify?",
+   "answer": "To reduce the effect of one investment doing badly",
+   "others": [
+    "To guarantee a profit",
+    "To avoid paying tax",
+    "To buy only one company"
+   ]
+  },
+  {
+   "question": "What does buying a share give you?",
+   "answer": "Part ownership of a company",
+   "others": [
+    "A loan to a company",
+    "A fixed yearly income",
+    "A seat on the board"
+   ]
+  },
+  {
+   "question": "What is a bond?",
+   "answer": "A loan to a government or company that pays interest",
+   "others": [
+    "A share of a company",
+    "A savings account",
+    "An insurance policy"
+   ]
+  },
+  {
+   "question": "What does the time value of money mean?",
+   "answer": "Money now is worth more than the same amount later",
+   "others": [
+    "Money loses its colour",
+    "Old money is worth more",
+    "Time costs money at work"
+   ]
+  },
+  {
+   "question": "What does net present value compare?",
+   "answer": "Discounted future cash flows with the initial cost",
+   "others": [
+    "Two bank accounts",
+    "Revenue with tax",
+    "Shares with bonds"
+   ]
+  },
+  {
+   "question": "What does inflation do to savings kept as cash?",
+   "answer": "Reduces what they can buy",
+   "others": [
+    "Increases what they can buy",
+    "Doubles them",
+    "Has no effect"
+   ]
+  },
+  {
+   "question": "What is the usual relationship between risk and expected return?",
+   "answer": "Higher expected return comes with higher risk",
+   "others": [
+    "Higher risk means lower expected return always",
+    "They are unrelated",
+    "Low risk gives the highest return"
+   ]
+  }
+ ],
+ "accounting": [
+  {
+   "question": "What is the accounting equation?",
+   "answer": "Assets = liabilities + equity",
+   "others": [
+    "Assets = income - expenses",
+    "Cash = sales + tax",
+    "Equity = assets + liabilities"
+   ]
+  },
+  {
+   "question": "Which statement shows revenue and expenses for a period?",
+   "answer": "The income statement",
+   "others": [
+    "The balance sheet",
+    "The bank statement",
+    "The purchase order"
+   ]
+  },
+  {
+   "question": "In double-entry bookkeeping, what must be true of every transaction?",
+   "answer": "Total debits equal total credits",
+   "others": [
+    "It involves cash",
+    "It is recorded once",
+    "It increases profit"
+   ]
+  },
+  {
+   "question": "What is depreciation?",
+   "answer": "Spreading the cost of an asset over its useful life",
+   "others": [
+    "A fall in sales",
+    "A type of loan",
+    "Money owed by customers"
+   ]
+  },
+  {
+   "question": "What are accounts receivable?",
+   "answer": "Money customers owe the business",
+   "others": [
+    "Money the business owes suppliers",
+    "Cash in the bank",
+    "Tax refunds only"
+   ]
+  },
+  {
+   "question": "Which of these is a liability?",
+   "answer": "A bank loan",
+   "others": [
+    "Office furniture",
+    "Stock for sale",
+    "Cash"
+   ]
+  },
+  {
+   "question": "Under accrual accounting, when is revenue recorded?",
+   "answer": "When it is earned",
+   "others": [
+    "When the cash arrives",
+    "At the end of the year",
+    "When the invoice is printed twice"
+   ]
+  },
+  {
+   "question": "What does a balance sheet show?",
+   "answer": "What a business owns and owes on a given date",
+   "others": [
+    "Sales for the month",
+    "Staff holidays",
+    "Future prices"
+   ]
+  }
+ ],
+ "trading": [
+  {
+   "question": "What is a stop-loss order for?",
+   "answer": "Closing a position to limit a loss",
+   "others": [
+    "Guaranteeing a profit",
+    "Doubling a position",
+    "Avoiding fees"
+   ]
+  },
+  {
+   "question": "What does leverage do?",
+   "answer": "Increases both possible gains and possible losses",
+   "others": [
+    "Removes risk",
+    "Makes trading free",
+    "Reduces the size of a position"
+   ]
+  },
+  {
+   "question": "What is the spread?",
+   "answer": "The difference between the buying and selling price",
+   "others": [
+    "The daily profit",
+    "A type of chart",
+    "The number of traders"
+   ]
+  },
+  {
+   "question": "What does a candlestick show?",
+   "answer": "Open, high, low and close prices for a period",
+   "others": [
+    "Only the closing price",
+    "The company's profit",
+    "The number of shares issued"
+   ]
+  },
+  {
+   "question": "What does a call option give its buyer?",
+   "answer": "The right to buy at a set price",
+   "others": [
+    "The duty to buy at any price",
+    "The right to sell at a set price",
+    "A share of the company"
+   ]
+  },
+  {
+   "question": "What is a support level?",
+   "answer": "A price area where falls have tended to stop",
+   "others": [
+    "The highest price ever",
+    "A broker's help desk",
+    "A fee paid to the exchange"
+   ]
+  },
+  {
+   "question": "In the currency pair EUR/USD, what does 1.10 mean?",
+   "answer": "One euro costs 1.10 US dollars",
+   "others": [
+    "One dollar costs 1.10 euros",
+    "The euro rose by 1.10%",
+    "The fee is 1.10"
+   ]
+  },
+  {
+   "question": "Which rule best protects a trading account?",
+   "answer": "Risk only a small part of it on each trade",
+   "others": [
+    "Risk everything on a sure trade",
+    "Add to losing trades",
+    "Trade without a plan"
+   ]
+  }
+ ],
+ "business": [
+  {
+   "question": "What does a SWOT analysis cover?",
+   "answer": "Strengths, weaknesses, opportunities and threats",
+   "others": [
+    "Sales, wages, orders and tax",
+    "Staff, work, offices and time",
+    "Systems, websites, orders and teams"
+   ]
+  },
+  {
+   "question": "What is a target market?",
+   "answer": "The group of customers a product is meant for",
+   "others": [
+    "The place where shares are sold",
+    "The shop with the lowest prices",
+    "All people everywhere"
+   ]
+  },
+  {
+   "question": "What is the break-even point?",
+   "answer": "Where total revenue equals total costs",
+   "others": [
+    "Where profit is highest",
+    "Where sales stop",
+    "Where prices double"
+   ]
+  },
+  {
+   "question": "What makes a goal measurable?",
+   "answer": "It has a number or clear test for success",
+   "others": [
+    "It is inspiring",
+    "It is written by a manager",
+    "It is kept secret"
+   ]
+  },
+  {
+   "question": "What is delegation?",
+   "answer": "Giving a task and the authority to do it to someone else",
+   "others": [
+    "Doing all the work yourself",
+    "Cancelling a task",
+    "Hiring a new manager"
+   ]
+  },
+  {
+   "question": "What is a value proposition?",
+   "answer": "The reason a customer should choose your product",
+   "others": [
+    "The price of your shares",
+    "A list of employees",
+    "A legal contract"
+   ]
+  },
+  {
+   "question": "What does cash flow describe?",
+   "answer": "Money moving in and out of the business",
+   "others": [
+    "The value of the building",
+    "The number of customers",
+    "The annual report"
+   ]
+  },
+  {
+   "question": "What is the purpose of a minimum viable product?",
+   "answer": "To test an idea with real users early",
+   "others": [
+    "To replace the final product",
+    "To avoid talking to customers",
+    "To raise prices"
+   ]
+  }
+ ],
+ "guitar": [
+  {
+   "question": "How many strings does a standard guitar have?",
+   "answer": "Six",
+   "others": [
+    "Four",
+    "Five",
+    "Eight"
+   ]
+  },
+  {
+   "question": "What is standard tuning from the thickest string to the thinnest?",
+   "answer": "E A D G B E",
+   "others": [
+    "E B G D A E flat",
+    "A D G C E A",
+    "D A D G B E"
+   ]
+  },
+  {
+   "question": "What does pressing a string at a fret do?",
+   "answer": "Shortens the vibrating length and raises the pitch",
+   "others": [
+    "Lowers the pitch",
+    "Mutes the string always",
+    "Changes the volume only"
+   ]
+  },
+  {
+   "question": "What does a capo do?",
+   "answer": "Raises the pitch of all strings by clamping a fret",
+   "others": [
+    "Lowers the volume",
+    "Tightens the tuning pegs",
+    "Holds the pick"
+   ]
+  },
+  {
+   "question": "In guitar tab, what do the numbers show?",
+   "answer": "Which fret to press",
+   "others": [
+    "Which finger to use",
+    "How long to hold the note",
+    "How loud to play"
+   ]
+  },
+  {
+   "question": "What is a barre chord?",
+   "answer": "A chord where one finger presses several strings at one fret",
+   "others": [
+    "A chord with one note",
+    "A chord played without the left hand",
+    "A chord on open strings only"
+   ]
+  },
+  {
+   "question": "How far does one fret move the pitch?",
+   "answer": "One semitone",
+   "others": [
+    "One whole tone",
+    "One octave",
+    "Two octaves"
+   ]
+  },
+  {
+   "question": "What is alternate picking?",
+   "answer": "Switching between down and up strokes",
+   "others": [
+    "Playing with two picks",
+    "Playing every other string",
+    "Changing hands"
+   ]
+  }
+ ],
+ "piano": [
+  {
+   "question": "How many keys does a full-size piano have?",
+   "answer": "88",
+   "others": [
+    "61",
+    "76",
+    "100"
+   ]
+  },
+  {
+   "question": "Where is middle C on the keyboard?",
+   "answer": "Just left of the group of two black keys near the centre",
+   "others": [
+    "The lowest white key",
+    "The highest white key",
+    "Just right of three black keys"
+   ]
+  },
+  {
+   "question": "Which clef is usually played by the right hand?",
+   "answer": "Treble clef",
+   "others": [
+    "Bass clef",
+    "Alto clef",
+    "Tenor clef"
+   ]
+  },
+  {
+   "question": "What does the right (sustain) pedal do?",
+   "answer": "Lets notes keep ringing after the keys are released",
+   "others": [
+    "Makes the notes shorter",
+    "Raises the pitch",
+    "Changes the key signature"
+   ]
+  },
+  {
+   "question": "Which notes form a C major chord?",
+   "answer": "C, E and G",
+   "others": [
+    "C, F and A",
+    "C, D and E",
+    "C, E flat and G"
+   ]
+  },
+  {
+   "question": "Which finger is number 1 in piano fingering?",
+   "answer": "The thumb",
+   "others": [
+    "The index finger",
+    "The middle finger",
+    "The little finger"
+   ]
+  },
+  {
+   "question": "How many black keys are used in the C major scale?",
+   "answer": "None",
+   "others": [
+    "One",
+    "Two",
+    "Five"
+   ]
+  },
+  {
+   "question": "What is an octave?",
+   "answer": "The distance between a note and the next note of the same name",
+   "others": [
+    "Eight chords",
+    "A group of black keys",
+    "A type of pedal"
+   ]
+  }
+ ],
+ "music": [
+  {
+   "question": "What does tempo mean?",
+   "answer": "The speed of the music",
+   "others": [
+    "The loudness",
+    "The key",
+    "The instrument"
+   ]
+  },
+  {
+   "question": "How many beats are in a bar of 4/4 time?",
+   "answer": "Four",
+   "others": [
+    "Three",
+    "Two",
+    "Six"
+   ]
+  },
+  {
+   "question": "What makes a basic major triad?",
+   "answer": "The first, third and fifth notes of the major scale",
+   "others": [
+    "The first, second and third notes",
+    "Any three notes",
+    "The first and eighth notes"
+   ]
+  },
+  {
+   "question": "What does forte mean?",
+   "answer": "Loud",
+   "others": [
+    "Soft",
+    "Fast",
+    "Slow"
+   ]
+  },
+  {
+   "question": "How many semitones are in an octave?",
+   "answer": "12",
+   "others": [
+    "7",
+    "8",
+    "10"
+   ]
+  },
+  {
+   "question": "How long is a half note compared with a quarter note?",
+   "answer": "Twice as long",
+   "others": [
+    "Half as long",
+    "The same",
+    "Four times as long"
+   ]
+  },
+  {
+   "question": "What does a sharp sign do to a note?",
+   "answer": "Raises it by a semitone",
+   "others": [
+    "Lowers it by a semitone",
+    "Doubles its length",
+    "Makes it silent"
+   ]
+  },
+  {
+   "question": "Why practise with a metronome?",
+   "answer": "To keep steady time",
+   "others": [
+    "To tune the instrument",
+    "To play louder",
+    "To learn the note names"
+   ]
+  }
+ ],
+ "graphic-design": [
+  {
+   "question": "What is contrast used for in a design?",
+   "answer": "Making important elements stand out",
+   "others": [
+    "Making everything the same",
+    "Reducing the file size",
+    "Choosing a printer"
+   ]
+  },
+  {
+   "question": "Which colour mode is meant for printing?",
+   "answer": "CMYK",
+   "others": [
+    "RGB",
+    "HEX",
+    "HSL"
+   ]
+  },
+  {
+   "question": "What is white space?",
+   "answer": "Empty space that gives elements room",
+   "others": [
+    "A printing mistake",
+    "A white background only",
+    "A missing image"
+   ]
+  },
+  {
+   "question": "What is kerning?",
+   "answer": "Adjusting the space between two letters",
+   "others": [
+    "Changing the font size",
+    "Making text bold",
+    "Adding a shadow"
+   ]
+  },
+  {
+   "question": "Why should a logo be made as a vector?",
+   "answer": "It stays sharp at any size",
+   "others": [
+    "It has more colours",
+    "It cannot be copied",
+    "It loads music"
+   ]
+  },
+  {
+   "question": "What does visual hierarchy do?",
+   "answer": "Guides the eye to the most important things first",
+   "others": [
+    "Puts items in alphabetical order",
+    "Makes all text one size",
+    "Removes images"
+   ]
+  },
+  {
+   "question": "Which resolution is the usual standard for print?",
+   "answer": "300 DPI",
+   "others": [
+    "72 DPI",
+    "30 DPI",
+    "10 DPI"
+   ]
+  },
+  {
+   "question": "What are complementary colours?",
+   "answer": "Colours opposite each other on the colour wheel",
+   "others": [
+    "Colours next to each other",
+    "Shades of grey",
+    "Colours of the same brightness"
+   ]
+  }
+ ],
+ "photoshop": [
+  {
+   "question": "What are layers for?",
+   "answer": "Editing parts of an image separately",
+   "others": [
+    "Printing several copies",
+    "Making the file smaller",
+    "Naming the file"
+   ]
+  },
+  {
+   "question": "What does a layer mask do?",
+   "answer": "Hides or shows parts of a layer without deleting them",
+   "others": [
+    "Deletes the background permanently",
+    "Locks the file",
+    "Adds a border"
+   ]
+  },
+  {
+   "question": "Which format keeps layers for later editing?",
+   "answer": "PSD",
+   "others": [
+    "JPEG",
+    "GIF",
+    "BMP"
+   ]
+  },
+  {
+   "question": "Which tool copies pixels from one area to cover another?",
+   "answer": "Clone Stamp",
+   "others": [
+    "Crop",
+    "Type",
+    "Eyedropper"
+   ]
+  },
+  {
+   "question": "What is the benefit of an adjustment layer?",
+   "answer": "It changes colour or tone without altering the original pixels",
+   "others": [
+    "It resizes the canvas",
+    "It merges all layers",
+    "It exports the file"
+   ]
+  },
+  {
+   "question": "What does the Crop tool do?",
+   "answer": "Trims the image to a chosen area",
+   "others": [
+    "Blurs the image",
+    "Selects a colour",
+    "Draws a shape"
+   ]
+  },
+  {
+   "question": "Which format supports a transparent background for the web?",
+   "answer": "PNG",
+   "others": [
+    "JPEG",
+    "BMP",
+    "RAW"
+   ]
+  },
+  {
+   "question": "What does converting a layer to a Smart Object allow?",
+   "answer": "Scaling and filtering without losing the original quality",
+   "others": [
+    "Faster printing",
+    "Automatic captions",
+    "Removing all colour"
+   ]
+  }
+ ],
+ "illustrator": [
+  {
+   "question": "What are Illustrator drawings made of?",
+   "answer": "Vector paths",
+   "others": [
+    "Pixels",
+    "Photographs",
+    "Sound waves"
+   ]
+  },
+  {
+   "question": "What does the Pen tool create?",
+   "answer": "Paths made of anchor points and curves",
+   "others": [
+    "Photographs",
+    "Blur effects",
+    "Page numbers"
+   ]
+  },
+  {
+   "question": "What is the difference between fill and stroke?",
+   "answer": "Fill colours the inside; stroke colours the outline",
+   "others": [
+    "Fill is the outline; stroke is the inside",
+    "They are the same",
+    "Fill is for text only"
+   ]
+  },
+  {
+   "question": "What does the Pathfinder panel do?",
+   "answer": "Combines or cuts shapes",
+   "others": [
+    "Finds missing files",
+    "Checks spelling",
+    "Sets the page size"
+   ]
+  },
+  {
+   "question": "What are artboards?",
+   "answer": "Separate work areas inside one document",
+   "others": [
+    "Colour palettes",
+    "Types of brushes",
+    "Backup files"
+   ]
+  },
+  {
+   "question": "Why convert text to outlines before sending a file?",
+   "answer": "So it looks right without the font installed",
+   "others": [
+    "So it can be edited as text",
+    "So it becomes a photo",
+    "So it is translated"
+   ]
+  },
+  {
+   "question": "Which format keeps artwork as scalable vectors on the web?",
+   "answer": "SVG",
+   "others": [
+    "JPEG",
+    "PNG",
+    "GIF"
+   ]
+  },
+  {
+   "question": "What do the handles on an anchor point control?",
+   "answer": "The shape of the curve",
+   "others": [
+    "The colour",
+    "The file name",
+    "The layer order"
+   ]
+  }
+ ],
+ "blender": [
+  {
+   "question": "What are the three basic parts of a mesh?",
+   "answer": "Vertices, edges and faces",
+   "others": [
+    "Pixels, lines and layers",
+    "Lights, cameras and sounds",
+    "Curves, fonts and brushes"
+   ]
+  },
+  {
+   "question": "What does extruding a face do?",
+   "answer": "Pulls out new geometry from it",
+   "others": [
+    "Deletes it",
+    "Colours it",
+    "Rotates the camera"
+   ]
+  },
+  {
+   "question": "What is rendering?",
+   "answer": "Producing the final image from the 3D scene",
+   "others": [
+    "Saving the file",
+    "Naming the objects",
+    "Adding a vertex"
+   ]
+  },
+  {
+   "question": "What is UV unwrapping for?",
+   "answer": "Laying a surface flat so a texture can be placed on it",
+   "others": [
+    "Lighting a scene",
+    "Animating a character",
+    "Joining two files"
+   ]
+  },
+  {
+   "question": "What is a keyframe?",
+   "answer": "A saved value at a point in time for animation",
+   "others": [
+    "The first render",
+    "The main camera",
+    "A shortcut key"
+   ]
+  },
+  {
+   "question": "What does a modifier do in Blender?",
+   "answer": "Changes geometry without altering the original mesh",
+   "others": [
+    "Deletes the scene",
+    "Renames objects",
+    "Installs updates"
+   ]
+  },
+  {
+   "question": "What is rigging?",
+   "answer": "Adding a bone structure so a model can be posed",
+   "others": [
+    "Adding water",
+    "Setting the price of a model",
+    "Cutting a video"
+   ]
+  },
+  {
+   "question": "Which shortcut starts moving a selected object in Blender?",
+   "answer": "G",
+   "others": [
+    "R",
+    "S",
+    "X"
+   ]
+  }
+ ],
+ "ui-ux": [
+  {
+   "question": "What is the difference between UX and UI?",
+   "answer": "UX is the whole experience; UI is the screens people use",
+   "others": [
+    "UX is colour; UI is text",
+    "They are the same",
+    "UI is research; UX is code"
+   ]
+  },
+  {
+   "question": "What is a wireframe?",
+   "answer": "A simple layout showing structure without final styling",
+   "others": [
+    "A finished website",
+    "A type of font",
+    "A user's password"
+   ]
+  },
+  {
+   "question": "Why test a design with users?",
+   "answer": "To find problems before it is built",
+   "others": [
+    "To choose the company name",
+    "To increase the file size",
+    "To avoid feedback"
+   ]
+  },
+  {
+   "question": "In Figma, what does Auto Layout do?",
+   "answer": "Arranges and resizes items as their content changes",
+   "others": [
+    "Writes the code for the app",
+    "Checks spelling",
+    "Publishes the website"
+   ]
+  },
+  {
+   "question": "What is a component in a design tool?",
+   "answer": "A reusable element whose copies update together",
+   "others": [
+    "A finished page",
+    "A comment",
+    "A colour name"
+   ]
+  },
+  {
+   "question": "What is a prototype for?",
+   "answer": "Showing how screens connect and respond",
+   "others": [
+    "Storing user data",
+    "Printing the design",
+    "Hosting the app"
+   ]
+  },
+  {
+   "question": "Why does text need strong contrast with its background?",
+   "answer": "So more people can read it",
+   "others": [
+    "So it prints faster",
+    "So it uses less data",
+    "So it looks old"
+   ]
+  },
+  {
+   "question": "What is a persona?",
+   "answer": "A profile that represents a typical user",
+   "others": [
+    "A login account",
+    "A type of button",
+    "A design file"
+   ]
+  }
+ ]
+}

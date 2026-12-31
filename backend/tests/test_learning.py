@@ -53,7 +53,7 @@ def test_learners_cannot_see_each_others_courses(client, auth):
 def test_stats_are_real(client):
     data = client.get("/api/stats").get_json()
     assert data["courses"] == sum(data["platforms"].values()) >= 4248
-    assert data["challenges"] == 15
+    assert data["challenges"] == 23
 
 
 def test_broken_token_asks_for_sign_in(client):

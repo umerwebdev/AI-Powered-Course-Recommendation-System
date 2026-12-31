@@ -42,8 +42,8 @@ def create_app():
         from .models.course  import Course, SearchHistory, Bookmark
         from .models.user    import User, Follow
         from .models.problem import Problem, SolvedProblem, Submission
-        from .models.course_challenge import CourseChallenge
         from .models.enrollment import Enrollment
+        from .models.quiz_attempt import QuizAttempt
 
     # ── Register blueprints ───────────────────────────────────────────────
     from .routes.main      import main_bp
@@ -52,20 +52,19 @@ def create_app():
     from .routes.profile   import profile_bp
     from .routes.bookmarks import bookmarks_bp
     from .routes.social    import social_bp
-    from .routes.course_challenges import course_challenges_bp
-    
     from .routes.courses import courses_bp
+    from .routes.course_tests import course_tests_bp
     from .routes.enrollments import enrollments_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(courses_bp,           url_prefix='/api')
+    app.register_blueprint(course_tests_bp,      url_prefix='/api')
     app.register_blueprint(enrollments_bp,       url_prefix='/api/enrollments')
     app.register_blueprint(auth_bp,              url_prefix='/api/auth')
     app.register_blueprint(challenges_bp,        url_prefix='/api/problems')
     app.register_blueprint(profile_bp,           url_prefix='/api/profile')
     app.register_blueprint(bookmarks_bp,         url_prefix='/api/bookmarks')
     app.register_blueprint(social_bp,            url_prefix='/api')
-    app.register_blueprint(course_challenges_bp, url_prefix='/api/course-challenge')
 
     # ── Create tables ─────────────────────────────────────────────────────
     with app.app_context():

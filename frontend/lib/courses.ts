@@ -24,6 +24,23 @@ export interface Enrollment {
   finished_at: string | null;
 }
 
+export interface CourseTest {
+  kind: "quiz" | "code";
+  skill: { slug: string; name: string };
+  passed: boolean;
+}
+
+export interface ChallengeLink {
+  slug: string;
+  title: string;
+  difficulty: string;
+  solved: boolean;
+}
+
+export const difficultyColors: Record<string, string> = {
+  easy: "text-green-400", medium: "text-amber-400", hard: "text-red-400",
+};
+
 export const platformNames: Record<string, string> = { youtube: "YouTube", coursera: "Coursera", udemy: "Udemy" };
 
 export const platformColors: Record<string, string> = {

@@ -11,7 +11,7 @@ interface ProblemItem {
   title: string;
   difficulty: "easy" | "medium" | "hard";
   tags: string[];
-  acceptance: string;
+  acceptance: number | null;
   solved: boolean;
 }
 
@@ -223,7 +223,7 @@ export default function ChallengesPage() {
                             {d.label}
                           </span>
                         </td>
-                        <td className="px-4 py-4 text-center text-slate-400 text-xs hidden sm:table-cell">{p.acceptance}</td>
+                        <td className="px-4 py-4 text-center text-slate-400 text-xs hidden sm:table-cell">{p.acceptance === null ? "–" : `${p.acceptance}%`}</td>
                         <td className="px-4 py-4 text-center">
                           {p.solved ? (
                             <span className="text-green-400 text-base font-bold" title="Solved">✓</span>
