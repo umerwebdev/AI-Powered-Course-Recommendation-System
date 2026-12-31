@@ -18,8 +18,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SmartCourse — AI-Powered Course Recommendation System",
-  description: "Discover the perfect course using AI. Describe what you want to learn in plain English and SmartCourse finds the best matches from YouTube, Coursera, Udemy, and more.",
+  title: "CourseFusion — AI-Powered Course Recommendation System",
+  description: "Discover the perfect course using AI. Describe what you want to learn in plain English and CourseFusion finds the best matches from YouTube, Coursera, Udemy, and more.",
 };
 
 export default function RootLayout({

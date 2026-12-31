@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { API_BASE_URL, getAuthHeaders } from "@/lib/api";
 import "./page.css";
 
 const MOCK_COURSES = [
@@ -35,6 +37,7 @@ export default function SearchPage() {
   const [duration, setDuration] = useState("all");
   const [language, setLanguage] = useState("en");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const router = useRouter();
   const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
   const [searchPerformed, setSearchPerformed] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([
@@ -141,13 +144,51 @@ export default function SearchPage() {
     setCurrentPage(1);
   }, [allFetchedResults, priceRange, difficulty, rating, duration, platforms]);
 
-  const toggleBookmark = (id: number) => {
-    setBookmarks(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  // Load the learner's saved bookmarks
+  useEffect(() => {
+    if (!localStorage.getItem("cf_token")) return;
+    fetch(`${API_BASE_URL}/api/bookmarks`, { headers: getAuthHeaders() })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data) setBookmarks(new Set((data.bookmarks || []).map((b: any) => b.id)));
+      })
+      .catch(err => console.error("Error loading bookmarks:", err));
+  }, []);
+
+  const toggleBookmark = async (id: number) => {
+    if (!localStorage.getItem("cf_token")) {
+      router.push("/login");
+      return;
+    }
+
+    const isSaved = bookmarks.has(id);
+    try {
+      const res = await fetch(
+        isSaved ? `${API_BASE_URL}/api/bookmarks/course/${id}` : `${API_BASE_URL}/api/bookmarks`,
+        {
+          method: isSaved ? "DELETE" : "POST",
+          headers: getAuthHeaders(),
+          ...(isSaved ? {} : { body: JSON.stringify({ course_id: id }) }),
+        }
+      );
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      // 409: already saved. 404 on delete: already removed.
+      const alreadyDone = isSaved ? res.status === 404 : res.status === 409;
+      if (!res.ok && !alreadyDone) throw new Error(`Bookmark request failed: ${res.status}`);
+
+      setBookmarks(prev => {
+        const next = new Set(prev);
+        if (isSaved) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    } catch (err) {
+      console.error("Error updating bookmark:", err);
+      alert("Could not update the bookmark. Please try again.");
+    }
   };
 
   const clearSearch = () => {

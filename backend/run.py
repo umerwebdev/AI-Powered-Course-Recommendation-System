@@ -1,3 +1,8 @@
+from dotenv import load_dotenv
+
+# Load backend/.env before the app reads its configuration
+load_dotenv()
+
 from app import create_app
 
 app = create_app()

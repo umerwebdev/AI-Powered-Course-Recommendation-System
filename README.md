@@ -1,0 +1,117 @@
+<p align="center">
+  <img src=".github/assets/banner.png" alt="CourseFusion: AI-Powered Course Recommendation System" width="100%">
+</p>
+
+# CourseFusion
+
+CourseFusion helps learners find online courses by describing what they want to learn in plain English. It searches one catalogue of Udemy, Coursera and YouTube courses, ranks the matches, and lets learners practise with coding challenges.
+
+## Features
+
+- **Course search:** keyword matching (TF-IDF), semantic matching (sentence embeddings), or both combined.
+- **Live YouTube results:** fetched when the catalogue has few YouTube matches for a search.
+- **Platform comparison:** two platforms side by side for the same learning goal.
+- **Coding challenges:** 15 problems with an in-browser editor, run against test cases in Python or JavaScript.
+- **Course tests:** a challenge generated for a course's topics with Google Gemini.
+- **Accounts and community:** profiles, bookmarks, activity heatmap, following and a leaderboard.
+
+## Tech stack
+
+| Part | Technology |
+| --- | --- |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS, Monaco Editor |
+| Backend | Python, Flask, SQLAlchemy, JWT authentication |
+| Recommendations | scikit-learn (TF-IDF), sentence-transformers (`all-MiniLM-L6-v2`) |
+| Database | SQLite by default; set `DATABASE_URL` to use another |
+
+## Project structure
+
+```text
+├── backend/
+│   ├── app/            Models, routes and services
+│   ├── ml/             Processed catalogue and course embeddings
+│   ├── scripts/        Course fetching, merging and problem seeding
+│   ├── tests/          API tests
+│   └── run.py          Starts the API
+├── frontend/
+│   ├── app/            Pages and components
+│   └── lib/            API helpers
+└── Course Data/        Original Udemy datasets
+```
+
+## Course catalogue
+
+| Platform | Courses |
+| --- | ---: |
+| Udemy | 3,668 |
+| Coursera | 300 |
+| YouTube | 280 |
+| **Total** | **4,248** |
+
+The application reads `backend/ml/data/courses.csv`. The rows in `backend/ml/models/course_embeddings.joblib` follow the same order, so delete that file after changing the catalogue. It is rebuilt on the next semantic search.
+
+## Getting started
+
+You need Python 3.12 and Node.js 20.9 or newer. Node.js is also used by the backend to run JavaScript challenge solutions.
+
+### 1. Backend
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env             # then fill in the values
+
+python init_backend.py           # downloads models and loads the courses
+python scripts/seed_problems.py  # loads the coding problems
+python run.py
+```
+
+The API runs at <http://localhost:5002>. If you already have a database from an older version, run `python scripts/migrate_db.py` once before starting.
+
+### 2. Frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+Open <http://localhost:3000>.
+
+## Configuration
+
+| Variable | File | Purpose |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | `backend/.env` | Generates course tests |
+| `JWT_SECRET_KEY` | `backend/.env` | Signs login tokens; always set this in production |
+| `DATABASE_URL` | `backend/.env` | Optional database connection |
+| `CORS_ORIGINS` | `backend/.env` | Optional frontend origin allowed to call the API |
+| `NEXT_PUBLIC_API_BASE_URL` | `frontend/.env.local` | Backend address used by the browser |
+
+Never commit `.env` files. For a deployed site, set these in the hosting provider. `NEXT_PUBLIC_API_BASE_URL` must be the public backend address, and the frontend must be rebuilt after it changes.
+
+> **Security:** challenge solutions run as ordinary processes on the backend machine, without a sandbox. Isolate code execution before opening the backend to the public.
+
+## Tests
+
+```bash
+# from backend/
+pip install pytest && python -m pytest
+
+# from frontend/
+npm run build
+```
+
+The backend tests use a temporary database. Both checks also run on every pull request.
+
+## Contributing
+
+1. Update `main` and create a branch: `git switch main && git pull && git switch -c feature/short-description`
+2. Make the change and run the tests.
+3. Push the branch and open a pull request into `main`.
+4. Merge once the checks pass.

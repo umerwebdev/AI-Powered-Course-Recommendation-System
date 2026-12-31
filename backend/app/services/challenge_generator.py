@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import re
 import google.generativeai as genai
@@ -38,9 +38,9 @@ def generate_course_challenge(course_title, tags, platform, difficulty='medium')
     genai.configure(api_key=api_key)
     
     # We ask for JSON response
-    model = genai.GenerativeModel('gemini-1.5-flash', generation_config={"response_mime_type": "application/json"})
+    model = genai.GenerativeModel('gemini-flash-latest', generation_config={"response_mime_type": "application/json"})
     
-    prompt = f\"\"\"
+    prompt = f"""
     You are a senior software engineer creating a LeetCode-style coding challenge 
     for someone studying a course titled: "{course_title}".
     
@@ -69,17 +69,14 @@ def generate_course_challenge(course_title, tags, platform, difficulty='medium')
         {{"input": [...], "expected": ..., "hidden": true}}
       ]
     }}
-    \"\"\"
+    """
 
     try:
         response = model.generate_content(prompt)
         content = response.text
         
         # In case the model wrapped it in markdown
-        if content.startswith('`json'):
-            content = content[7:-3]
-        elif content.startswith('`'):
-            content = content[3:-3]
+        content = re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$', '', content)
             
         data = json.loads(content.strip())
         
