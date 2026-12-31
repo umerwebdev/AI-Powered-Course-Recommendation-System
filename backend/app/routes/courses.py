@@ -5,6 +5,8 @@ from .. import db
 from ..models.course import Bookmark, Course
 from ..models.enrollment import Enrollment
 from ..models.problem import Problem
+from ..services.course_tests import LearnerResults, course_test
+from ..services.skills import course_skills, problem_skills, skill_dicts
 from .main import engine
 
 courses_bp = Blueprint('courses', __name__)
@@ -36,7 +38,18 @@ def get_course(course_id):
         enrollment = Enrollment.query.filter_by(user_id=user_id, course_id=course_id).first()
         bookmarked = Bookmark.query.filter_by(user_id=user_id, course_id=course_id).first() is not None
 
+    skills = course_skills(course)
+    results = LearnerResults(user_id)
+    practice = [p for p in Problem.query.order_by(Problem.id) if skills and skills[0] in problem_skills(p)]
+    # Unsolved challenges first, starting with the easiest
+    order = {'easy': 0, 'medium': 1, 'hard': 2}
+    practice.sort(key=lambda p: (p.slug in results.solved, order.get(p.difficulty, 1)))
+
     return jsonify({
+        'skills':     skill_dicts(skills),
+        'test':       course_test(course, results),
+        'practice':   [{'slug': p.slug, 'title': p.title, 'difficulty': p.difficulty,
+                        'solved': p.slug in results.solved} for p in practice[:4]],
         'course':     course.to_dict(),
         'similar':    [found[i].to_dict() for i in similar_ids if i in found],
         'enrollment': enrollment.to_dict() if enrollment else None,

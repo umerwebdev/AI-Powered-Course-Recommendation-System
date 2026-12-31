@@ -15,7 +15,6 @@ def app(tmp_path_factory):
     db_file = tmp_path_factory.mktemp("db") / "test.db"
     os.environ["DATABASE_URL"] = f"sqlite:///{db_file}"
     os.environ["JWT_SECRET_KEY"] = "test-only-secret-that-is-at-least-32-bytes"
-    os.environ.pop("GEMINI_API_KEY", None)
 
     from app import create_app
     from app.services.recommendation import sync_db_with_csv

@@ -1,300 +1,182 @@
-import subprocess
-import tempfile
-import os
+"""Runs learners' code in a sandbox and checks the results.
+
+The code runs under bubblewrap with no network, no environment variables and no
+view of the project, its keys or its database. Only this process knows the
+expected answers.
+"""
 import json
-import time
+import os
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
+import threading
+import time
+import uuid
 
-DEFAULT_TIMEOUT_SEC = 3.0
+try:
+    import resource
+except ImportError:  # Windows, where only ALLOW_UNSANDBOXED_CODE can run code
+    resource = None
 
-def run_raw_code(code: str, language: str, stdin: str = "", timeout: float = DEFAULT_TIMEOUT_SEC) -> dict:
-    """
-    Executes raw code in a sandboxed subprocess and returns stdout, stderr, and execution time.
-    """
-    ext = ".py" if language in ("python", "python3") else ".js"
-    temp_dir = tempfile.gettempdir()
-    temp_file = os.path.join(temp_dir, f"code_exec_{int(time.time() * 1000)}_{os.getpid()}{ext}")
+TIMEOUT_SEC = 3.0
+MAX_CODE_CHARS = 50_000
+MAX_OUTPUT_BYTES = 1_000_000
+MEMORY_BYTES = 512 * 1024 * 1024
+RUNNERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'runners')
+LANGUAGES = {'python': 'python', 'python3': 'python', 'javascript': 'javascript', 'js': 'javascript'}
+
+# Keeps a burst of submissions from taking over the machine
+_slots = threading.BoundedSemaphore(4)
+
+
+class RunnerUnavailable(Exception):
+    """The machine is missing something needed to run code safely."""
+
+
+def _runtime(language):
+    """The command for a language, and the folder holding its installation."""
+    if language == 'python':
+        return [os.path.realpath(sys.executable), '-I', '/runner/runner.py'], os.path.realpath(sys.base_prefix)
+    node = shutil.which('node')
+    if not node:
+        raise RunnerUnavailable('JavaScript needs Node.js on the server.')
+    node = os.path.realpath(node)
+    return [node, '--max-old-space-size=256', '/runner/runner.js'], os.path.dirname(os.path.dirname(node))
+
+
+def _command(language):
+    command, install_dir = _runtime(language)
+    if os.environ.get('ALLOW_UNSANDBOXED_CODE') == '1':
+        return [part.replace('/runner', RUNNERS, 1) if part.startswith('/runner') else part for part in command]
+
+    bwrap = shutil.which('bwrap')
+    if not bwrap:
+        raise RunnerUnavailable('Code cannot run because the server has no sandbox. Install bubblewrap.')
+
+    box = [bwrap, '--unshare-all', '--die-with-parent', '--new-session', '--clearenv',
+           '--setenv', 'PATH', '/usr/bin', '--setenv', 'LANG', 'C.UTF-8',
+           '--ro-bind', '/usr', '/usr']
+    for folder in ('/bin', '/lib', '/lib64'):
+        if os.path.islink(folder):
+            box += ['--symlink', os.readlink(folder), folder]
+        elif os.path.isdir(folder):
+            box += ['--ro-bind', folder, folder]
+    if not install_dir.startswith('/usr'):
+        box += ['--ro-bind', install_dir, install_dir]
+    box += ['--proc', '/proc', '--dev', '/dev', '--size', '16777216', '--tmpfs', '/tmp',
+            '--ro-bind', RUNNERS, '/runner', '--chdir', '/tmp']
+    limits = ['/usr/bin/prlimit', '--nproc=64']
+    if language == 'python':  # Node reserves far more address space than it uses
+        limits.append(f'--as={MEMORY_BYTES}')
+    return box + limits + command
+
+
+def _limit_process():
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_OUTPUT_BYTES, MAX_OUTPUT_BYTES))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+
+def _execute(language, job):
+    """Returns (output, error output, milliseconds, timed out)."""
+    command = _command(language)
+    with _slots, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        started = time.perf_counter()
+        timed_out = False
+        try:
+            subprocess.run(command, input=json.dumps(job).encode(), stdout=out, stderr=err, env={},
+                           cwd=tempfile.gettempdir(), timeout=TIMEOUT_SEC,
+                           preexec_fn=_limit_process if resource else None)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+        elapsed = int((time.perf_counter() - started) * 1000)
+        out.seek(0)
+        err.seek(0)
+        return (out.read().decode('utf-8', 'replace'), err.read(4000).decode('utf-8', 'replace'),
+                elapsed, timed_out)
+
+
+def _same(actual, expected):
+    """Equal as JSON. True is not 1, and rounding differences do not matter."""
+    if isinstance(actual, bool) or isinstance(expected, bool):
+        return actual is expected
+    if isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
+        return abs(actual - expected) <= 1e-9 * max(1, abs(actual), abs(expected))
+    if isinstance(actual, list) and isinstance(expected, list):
+        return len(actual) == len(expected) and all(map(_same, actual, expected))
+    if isinstance(actual, dict) and isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(_same(actual[k], expected[k]) for k in expected)
+    return type(actual) is type(expected) and actual == expected
+
+
+def _sorted_deep(value):
+    """For challenges whose answer may be given in any order."""
+    if isinstance(value, list):
+        return sorted(map(_sorted_deep, value), key=json.dumps)
+    return value
+
+
+def _correct(actual, case):
+    if case.get('any_order'):
+        return _same(_sorted_deep(actual), _sorted_deep(case['expected']))
+    return _same(actual, case['expected'])
+
+
+def evaluate_solution(code, language, entry_point, test_cases):
+    """Run code against test cases. Hidden cases report only whether they passed."""
+    summary = {'status': 'Runtime Error', 'passed': False, 'passed_count': 0, 'total_count': len(test_cases),
+               'runtime_ms': 0, 'stdout': '', 'results': [], 'error': None}
+
+    name = LANGUAGES.get(str(language).lower().strip())
+    if not name:
+        return {**summary, 'status': 'Unsupported Language', 'error': 'Use Python or JavaScript.'}
+    if len(code) > MAX_CODE_CHARS:
+        return {**summary, 'error': 'Your code is too long.'}
+    if not re.fullmatch(r'[A-Za-z_]\w*', entry_point or '') or not test_cases:
+        return {**summary, 'status': 'Evaluation Error', 'error': 'This challenge is not set up correctly.'}
+
+    marker = uuid.uuid4().hex
+    try:
+        output, errors, elapsed, timed_out = _execute(name, {
+            'code': code, 'entry_point': entry_point, 'marker': marker,
+            'inputs': [json.dumps(c['input'] if isinstance(c['input'], list) else [c['input']]) for c in test_cases],
+        })
+    except RunnerUnavailable as error:
+        return {**summary, 'status': 'Runner Unavailable', 'error': str(error)}
+
+    summary['runtime_ms'] = elapsed
+    has_hidden = any(c.get('hidden') for c in test_cases)
+    printed, found, payload = output.rpartition(marker)
+    if not has_hidden:  # printed text could reveal a hidden input
+        summary['stdout'] = (printed if found else output).strip()[:10_000]
+    if timed_out:
+        return {**summary, 'status': 'Time Limit Exceeded',
+                'error': f'Stopped after {TIMEOUT_SEC:g} seconds. Check for infinite loops or slow code.'}
 
     try:
-        with open(temp_file, "w", encoding="utf-8") as f:
-            f.write(code)
+        report = json.loads(payload) if found else None
+    except ValueError:
+        report = None
+    if report is None:
+        detail = '' if has_hidden else errors.strip()[-1000:]
+        return {**summary, 'error': detail or 'Your code stopped early. It may have used too much memory or printed too much.'}
+    if report.get('load_error'):
+        return {**summary, 'error': report['load_error']}
 
-        if language in ("python", "python3"):
-            cmd = [sys.executable, temp_file]
-        elif language in ("javascript", "node", "js"):
-            cmd = ["node", temp_file]
+    for case, result in zip(test_cases, report['results']):
+        failed_to_run = 'error' in result
+        passed = not failed_to_run and _correct(result['value'], case)
+        if case.get('hidden'):
+            summary['results'].append({
+                'passed': passed, 'hidden': True, 'input': None, 'expected': None, 'actual': None,
+                'error': 'Your code raised an error on this hidden case.' if failed_to_run else None})
         else:
-            return {
-                "status": "Runtime Error",
-                "stdout": "",
-                "stderr": f"Unsupported language: {language}",
-                "runtime_ms": 0,
-                "exit_code": 1
-            }
+            summary['results'].append({
+                'passed': passed, 'hidden': False, 'input': case['input'], 'expected': case['expected'],
+                'actual': result.get('value'), 'error': result.get('error')})
 
-        start = time.perf_counter()
-        proc = subprocess.run(
-            cmd,
-            input=stdin,
-            text=True,
-            capture_output=True,
-            timeout=timeout,
-            cwd=temp_dir
-        )
-        elapsed_ms = int((time.perf_counter() - start) * 1000)
-
-        return {
-            "status": "Success" if proc.returncode == 0 else "Runtime Error",
-            "stdout": proc.stdout,
-            "stderr": proc.stderr,
-            "runtime_ms": elapsed_ms,
-            "exit_code": proc.returncode
-        }
-
-    except subprocess.TimeoutExpired:
-        return {
-            "status": "Time Limit Exceeded",
-            "stdout": "",
-            "stderr": f"Execution timed out after {timeout} seconds.",
-            "runtime_ms": int(timeout * 1000),
-            "exit_code": -1
-        }
-    except Exception as e:
-        return {
-            "status": "Runtime Error",
-            "stdout": "",
-            "stderr": str(e),
-            "runtime_ms": 0,
-            "exit_code": 1
-        }
-    finally:
-        if os.path.exists(temp_file):
-            try:
-                os.remove(temp_file)
-            except Exception:
-                pass
-
-
-def evaluate_solution(code: str, language: str, entry_point: str, test_cases: list, timeout: float = DEFAULT_TIMEOUT_SEC) -> dict:
-    """
-    Harness runner that wraps user solution with test-case assertions,
-    captures debug prints separately from test results, and returns structured feedback.
-    """
-    lang = language.lower().strip()
-    if lang not in ("python", "python3", "javascript", "js"):
-        return {
-            "status": "Unsupported Language",
-            "passed": False,
-            "passed_count": 0,
-            "total_count": len(test_cases),
-            "runtime_ms": 0,
-            "results": [],
-            "error": f"Language '{language}' is not supported. Use Python or JavaScript."
-        }
-
-    tc_json = json.dumps(test_cases)
-
-    if lang in ("python", "python3"):
-        harness = f"""
-# -*- coding: utf-8 -*-
-import json
-import sys
-
-# User solution
-{code}
-
-# Test Harness
-def _run_tests():
-    tests = json.loads({repr(tc_json)})
-    entry_fn = globals().get({repr(entry_point)})
-    if not entry_fn or not callable(entry_fn):
-        print("---EVAL_RESULTS_START---")
-        print(json.dumps({{"entry_error": f"Function '{entry_point}' was not found or is not callable."}}))
-        print("---EVAL_RESULTS_END---")
-        return
-
-    results = []
-    for tc in tests:
-        inp = tc.get("input", [])
-        exp = tc.get("expected")
-        hidden = tc.get("hidden", False)
-        try:
-            if isinstance(inp, list):
-                res = entry_fn(*inp)
-            else:
-                res = entry_fn(inp)
-
-            # Normalization for list comparison (order-insensitive if needed, but exact by default)
-            passed = (res == exp)
-            results.append({{
-                "passed": passed,
-                "input": "<hidden>" if hidden else inp,
-                "expected": "<hidden>" if hidden else exp,
-                "actual": "<hidden>" if (hidden and not passed) else res,
-                "error": None,
-                "hidden": hidden
-            }})
-        except Exception as e:
-            results.append({{
-                "passed": False,
-                "input": "<hidden>" if hidden else inp,
-                "expected": "<hidden>" if hidden else exp,
-                "actual": None,
-                "error": str(e),
-                "hidden": hidden
-            }})
-
-    print("---EVAL_RESULTS_START---")
-    print(json.dumps({{"cases": results}}))
-    print("---EVAL_RESULTS_END---")
-
-if __name__ == "__main__":
-    _run_tests()
-"""
-    else:
-        # JavaScript / Node.js
-        harness = f"""
-// User solution
-{code}
-
-// Test Harness
-function _runTests() {{
-    const tests = JSON.parse({json.dumps(tc_json)});
-    let entryFn;
-    try {{
-        entryFn = eval({json.dumps(entry_point)});
-    }} catch (e) {{
-        console.log("---EVAL_RESULTS_START---");
-        console.log(JSON.stringify({{ entry_error: `Function '{entry_point}' was not found or threw error during evaluation.` }}));
-        console.log("---EVAL_RESULTS_END---");
-        return;
-    }}
-
-    if (typeof entryFn !== 'function') {{
-        console.log("---EVAL_RESULTS_START---");
-        console.log(JSON.stringify({{ entry_error: `Function '{entry_point}' is not defined as a function.` }}));
-        console.log("---EVAL_RESULTS_END---");
-        return;
-    }}
-
-    const results = [];
-    for (const tc of tests) {{
-        const inp = tc.input;
-        const exp = tc.expected;
-        const hidden = Boolean(tc.hidden);
-        try {{
-            let res;
-            if (Array.isArray(inp)) {{
-                res = entryFn(...inp);
-            }} else {{
-                res = entryFn(inp);
-            }}
-
-            const passed = JSON.stringify(res) === JSON.stringify(exp);
-            results.push({{
-                passed: passed,
-                input: hidden ? "<hidden>" : inp,
-                expected: hidden ? "<hidden>" : exp,
-                actual: (hidden && !passed) ? "<hidden>" : res,
-                error: null,
-                hidden: hidden
-            }});
-        }} catch (err) {{
-            results.push({{
-                passed: false,
-                input: hidden ? "<hidden>" : inp,
-                expected: hidden ? "<hidden>" : exp,
-                actual: null,
-                error: err.message || String(err),
-                hidden: hidden
-            }});
-        }}
-    }}
-
-    console.log("---EVAL_RESULTS_START---");
-    console.log(JSON.stringify({{ cases: results }}));
-    console.log("---EVAL_RESULTS_END---");
-}}
-
-_runTests();
-"""
-
-    raw_res = run_raw_code(harness, lang, timeout=timeout)
-
-    if raw_res["status"] == "Time Limit Exceeded":
-        return {
-            "status": "Time Limit Exceeded",
-            "passed": False,
-            "passed_count": 0,
-            "total_count": len(test_cases),
-            "runtime_ms": raw_res["runtime_ms"],
-            "stdout": raw_res["stdout"],
-            "stderr": raw_res["stderr"],
-            "results": [],
-            "error": f"Time Limit Exceeded ({timeout}s). Check for infinite loops or high time complexity."
-        }
-
-    stdout = raw_res.get("stdout", "")
-    stderr = raw_res.get("stderr", "")
-
-    # Parse evaluation block
-    start_tag = "---EVAL_RESULTS_START---"
-    end_tag = "---EVAL_RESULTS_END---"
-
-    if start_tag in stdout and end_tag in stdout:
-        user_stdout = stdout.split(start_tag)[0].strip()
-        eval_payload = stdout.split(start_tag)[1].split(end_tag)[0].strip()
-        try:
-            parsed = json.loads(eval_payload)
-            if "entry_error" in parsed:
-                return {
-                    "status": "Runtime Error",
-                    "passed": False,
-                    "passed_count": 0,
-                    "total_count": len(test_cases),
-                    "runtime_ms": raw_res["runtime_ms"],
-                    "stdout": user_stdout,
-                    "stderr": stderr,
-                    "results": [],
-                    "error": parsed["entry_error"]
-                }
-
-            cases = parsed.get("cases", [])
-            passed_count = sum(1 for c in cases if c.get("passed"))
-            all_passed = (passed_count == len(cases)) and len(cases) > 0
-
-            return {
-                "status": "Accepted" if all_passed else "Wrong Answer",
-                "passed": all_passed,
-                "passed_count": passed_count,
-                "total_count": len(cases),
-                "runtime_ms": raw_res["runtime_ms"],
-                "stdout": user_stdout,
-                "stderr": stderr,
-                "results": cases,
-                "error": None
-            }
-        except Exception as parse_err:
-            return {
-                "status": "Evaluation Error",
-                "passed": False,
-                "passed_count": 0,
-                "total_count": len(test_cases),
-                "runtime_ms": raw_res["runtime_ms"],
-                "stdout": stdout,
-                "stderr": stderr,
-                "results": [],
-                "error": f"Failed to parse test results: {parse_err}"
-            }
-    else:
-        return {
-            "status": "Runtime Error",
-            "passed": False,
-            "passed_count": 0,
-            "total_count": len(test_cases),
-            "runtime_ms": raw_res["runtime_ms"],
-            "stdout": stdout,
-            "stderr": stderr,
-            "results": [],
-            "error": stderr or "Unknown runtime error occurred."
-        }
+    summary['passed_count'] = sum(r['passed'] for r in summary['results'])
+    summary['passed'] = summary['passed_count'] == len(test_cases)
+    summary['status'] = 'Accepted' if summary['passed'] else 'Wrong Answer'
+    return summary

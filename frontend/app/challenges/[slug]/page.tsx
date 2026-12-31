@@ -4,7 +4,9 @@ import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import Navbar from "../../components/Navbar";
-import { API_BASE_URL, getAuthHeaders } from "../../../lib/api";
+import { API_BASE_URL, getAuthHeaders } from "@/lib/api";
+import { loginUrl } from "@/lib/auth";
+import { platformNames, priceLabel } from "@/lib/courses";
 
 // Dynamically import Monaco Editor to avoid SSR issues
 const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
@@ -27,7 +29,8 @@ interface ProblemDetail {
   title: string;
   difficulty: "easy" | "medium" | "hard";
   tags: string[];
-  acceptance: string;
+  skills: { slug: string; name: string }[];
+  courses: { id: number; title: string; platform: string; price: number }[];
   description: string;
   examples: Example[];
   constraints: string[];
@@ -81,6 +84,16 @@ const diffColors = {
   hard:   { text: "#ef4444", bg: "rgba(239,68,68,0.12)", border: "rgba(239,68,68,0.25)", label: "Hard" },
 };
 
+/** Shows `code` and **bold** in challenge descriptions. */
+function formatText(text: string) {
+  return text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    return part.startsWith("`")
+      ? <code key={i} className="font-mono text-cyan-300 bg-blue-950/60 px-1 rounded">{part.slice(1, -1)}</code>
+      : <strong key={i} className="text-white">{part.slice(2, -2)}</strong>;
+  });
+}
+
 export default function ProblemSolvingPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = use(params);
   const slug = resolvedParams.slug;
@@ -103,6 +116,14 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
   const [loadingSubs, setLoadingSubs] = useState(false);
   const [celebration, setCelebration] = useState(false);
   const [loginPrompt, setLoginPrompt] = useState(false);
+
+  // Set when the learner came from a course, so they can go back to it
+  const [courseId, setCourseId] = useState<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("course");
+    setCourseId(id && /^\d+$/.test(id) ? id : null);
+  }, []);
+  const back = courseId ? { href: `/course/${courseId}`, label: "Course" } : { href: "/challenges", label: "Problems" };
 
   // Fetch problem details
   useEffect(() => {
@@ -182,6 +203,10 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
   // Run code against sample test cases
   const handleRunCode = async () => {
     if (!code.trim()) return;
+    if (!localStorage.getItem("cf_token")) {
+      setLoginPrompt(true);
+      return;
+    }
     setIsRunning(true);
     setOutputTab("results");
     setRunResult(null);
@@ -189,9 +214,13 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
     try {
       const res = await fetch(`${API_BASE_URL}/api/problems/${slug}/run`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ code, language }),
       });
+      if (res.status === 401) {
+        setLoginPrompt(true);
+        return;
+      }
       const data = await res.json();
       setRunResult(data);
       setSelectedCaseIdx(0);
@@ -304,17 +333,17 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="glass max-w-sm w-full p-6 rounded-2xl border border-blue-500/30 text-center shadow-2xl">
             <span className="text-4xl mb-3 block">🔐</span>
-            <h3 className="text-lg font-bold text-white mb-2">Sign In to Submit</h3>
+            <h3 className="text-lg font-bold text-white mb-2">Sign In to Run Code</h3>
             <p className="text-slate-300 text-xs mb-6">
-              You can test your code freely with &quot;Run Code&quot;. To submit your solution and record it to your profile, please sign in.
+              Sign in to run your code and save your solutions to your profile.
             </p>
             <div className="flex gap-3">
-              <Link href="/login" className="btn-primary flex-1 text-xs py-2 text-center">
+              <Link href={loginUrl(`/challenges/${slug}${courseId ? `?course=${courseId}` : ""}`)} className="btn-primary flex-1 text-xs py-2 text-center">
                 Sign In
               </Link>
               <button
                 onClick={() => setLoginPrompt(false)}
-                className="btn-secondary flex-1 text-xs py-2"
+                className="btn-ghost justify-center flex-1 text-xs py-2"
               >
                 Cancel
               </button>
@@ -349,15 +378,15 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
             <div className="flex gap-3">
               <button
                 onClick={() => setCelebration(false)}
-                className="btn-primary flex-1 py-2.5 text-xs font-semibold"
+                className="btn-primary justify-center flex-1 py-2.5 text-xs font-semibold"
               >
                 Keep Coding
               </button>
               <Link
-                href="/challenges"
-                className="btn-secondary flex-1 py-2.5 text-xs font-semibold text-center"
+                href={courseId ? `/course/${courseId}/test` : "/challenges"}
+                className="btn-ghost justify-center flex-1 py-2.5 text-xs font-semibold text-center"
               >
-                Next Problem →
+                {courseId ? "Back to course test" : "More problems"}
               </Link>
             </div>
           </div>
@@ -368,16 +397,16 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
       <div className="flex-1 flex flex-col pt-16 h-[calc(100vh)] overflow-hidden">
         
         {/* Top Control Bar */}
-        <header className="h-14 border-b border-blue-900/30 px-4 flex items-center justify-between gap-4 shrink-0"
+        <header className="min-h-14 py-2 border-b border-blue-900/30 px-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 shrink-0"
           style={{ background: "rgba(10,22,40,0.85)", backdropFilter: "blur(12px)" }}>
           
           {/* Breadcrumb + Problem Title */}
           <div className="flex items-center gap-3 min-w-0">
             <Link
-              href="/challenges"
+              href={back.href}
               className="text-slate-400 hover:text-white text-xs flex items-center gap-1 font-medium transition-colors shrink-0"
             >
-              <span>←</span> Problems
+              <span>←</span> {back.label}
             </Link>
             <div className="h-4 w-px bg-blue-900/50 shrink-0" />
             <span className="text-slate-200 font-bold text-sm truncate">{problem.title}</span>
@@ -401,7 +430,8 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
               <select
                 value={language}
                 onChange={(e) => handleLanguageChange(e.target.value as any)}
-                className="input-dark text-xs py-1.5 pl-3 pr-8 rounded-lg cursor-pointer font-medium"
+                aria-label="Language"
+                className="input-dark !w-28 sm:!w-44 text-xs py-1.5 pl-3 pr-8 rounded-lg cursor-pointer font-medium"
                 style={{ background: "rgba(15,31,56,0.9)", border: "1px solid rgba(56,189,248,0.2)" }}
               >
                 <option value="python">Python 3</option>
@@ -424,7 +454,7 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
             <button
               onClick={handleRunCode}
               disabled={isRunning || isSubmitting}
-              className="btn-secondary text-xs px-3.5 py-1.5 flex items-center gap-1.5 font-medium disabled:opacity-50"
+              className="btn-ghost justify-center text-xs !px-3.5 !py-1.5 flex items-center gap-1.5 font-medium disabled:opacity-50"
             >
               {isRunning ? (
                 <>
@@ -457,7 +487,7 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
               ) : (
                 <>
                   <span>Submit</span>
-                  <span>🚀</span>
+                  <span className="hidden sm:inline">🚀</span>
                 </>
               )}
             </button>
@@ -509,7 +539,6 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
                       >
                         {diff.label}
                       </span>
-                      <span className="text-xs text-slate-400">Acceptance: {problem.acceptance}</span>
                       <div className="flex flex-wrap gap-1 ml-auto">
                         {problem.tags.map((t) => (
                           <span
@@ -525,7 +554,7 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
 
                   {/* Problem Description */}
                   <div className="text-slate-300 text-sm leading-relaxed whitespace-pre-line">
-                    {problem.description}
+                    {formatText(problem.description)}
                   </div>
 
                   {/* Examples */}
@@ -570,6 +599,20 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
                           </li>
                         ))}
                       </ul>
+                    </div>
+                  )}
+
+                  {/* Courses that teach this */}
+                  {problem.courses.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Courses that teach this</h3>
+                      {problem.courses.map(c => (
+                        <Link key={c.id} href={`/course/${c.id}`}
+                          className="glass glass-hover rounded-xl p-3 border border-blue-900/30 flex items-center justify-between gap-3 text-xs">
+                          <span className="text-slate-200 font-medium">{c.title}</span>
+                          <span className="text-slate-400 shrink-0">{platformNames[c.platform] || c.platform} · {priceLabel(c.price)}</span>
+                        </Link>
+                      ))}
                     </div>
                   )}
                 </>
@@ -800,7 +843,11 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
                               ))}
                             </div>
 
-                            {runResult.results[selectedCaseIdx] && (
+                            {runResult.results[selectedCaseIdx]?.hidden ? (
+                              <p className="text-slate-300">
+                                This case is hidden. {runResult.results[selectedCaseIdx].error || (runResult.results[selectedCaseIdx].passed ? "Your code passed it." : "Your code returned the wrong answer. Check empty, very large and unusual inputs.")}
+                              </p>
+                            ) : runResult.results[selectedCaseIdx] && (
                               <div className="glass rounded-xl p-3 border border-blue-900/30 space-y-2 font-mono text-[11px]"
                                 style={{ background: "rgba(15,31,56,0.4)" }}>
                                 <div>

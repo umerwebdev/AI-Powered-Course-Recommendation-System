@@ -56,7 +56,7 @@ def test_challenge_submission(client, auth):
     res = client.post("/api/problems/two-sum/submit", headers=headers,
                       json={"code": code, "language": "python"})
     assert res.status_code == 200 and res.get_json()["passed"] is True
-    res = client.post("/api/problems/two-sum/run",
+    res = client.post("/api/problems/two-sum/run", headers=headers,
                       json={"code": "def twoSum(a, b):\n    return []", "language": "python"})
     assert res.get_json()["passed"] is False
 

@@ -6,6 +6,7 @@ from .. import db
 from ..models.course import Course
 from ..models.enrollment import Enrollment
 from ..models.user import User
+from ..services.course_tests import LearnerResults, course_test
 
 enrollments_bp = Blueprint('enrollments', __name__)
 
@@ -20,9 +21,11 @@ def _find(course_id):
 @jwt_required()
 def list_enrollments():
     """The learner's courses, most recently studied first."""
-    rows = Enrollment.query.filter_by(user_id=int(get_jwt_identity()))\
+    user_id = int(get_jwt_identity())
+    rows = Enrollment.query.filter_by(user_id=user_id)\
         .order_by(Enrollment.updated_at.desc()).all()
-    items = [e.to_dict(include_course=True) for e in rows if e.course]
+    results = LearnerResults(user_id)
+    items = [{**e.to_dict(include_course=True), 'test': course_test(e.course, results)} for e in rows if e.course]
     return jsonify({'enrollments': items, 'count': len(items)}), 200
 
 

@@ -6,9 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "../components/Navbar";
 import { api } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
-import { Course, Enrollment, durationLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
+import { Course, CourseTest, Enrollment, durationLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
 
-type Item = Enrollment & { course: Course };
+type Item = Enrollment & { course: Course; test: CourseTest | null };
 
 const tabs = [
   { key: "learning", label: "Learning", empty: "You are not taking any courses yet.", hint: "Enroll in a course and it will appear here with your progress." },
@@ -106,6 +106,12 @@ function MyLearning() {
                         {enrollment.status === "finished" ? "View course" : "Continue"}
                       </Link>
                     </div>
+                    {enrollment.test && (
+                      <Link href={`/course/${course.id}/test`}
+                        className={`block text-sm mt-3 pt-3 border-t border-blue-900/40 ${enrollment.test.passed ? "text-green-400" : "text-blue-400 hover:text-blue-300"}`}>
+                        {enrollment.test.skill.name} test: {enrollment.test.passed ? "passed ✓" : "take it"}
+                      </Link>
+                    )}
                   </>
                 ) : (
                   <div className="flex justify-between text-sm">

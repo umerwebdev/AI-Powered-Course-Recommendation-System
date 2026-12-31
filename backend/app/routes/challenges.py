@@ -3,7 +3,10 @@ from flask_jwt_extended import jwt_required, get_jwt_identity, verify_jwt_in_req
 from .. import db
 from ..models.problem import Problem, SolvedProblem, Submission
 from ..models.user import User
+from ..models.course import Course
 from ..services.code_runner import evaluate_solution
+from ..services.skills import course_skills, problem_skills, skill_dicts
+from .main import engine
 import json
 
 challenges_bp = Blueprint('challenges', __name__)
@@ -16,6 +19,17 @@ def _get_current_user_id_optional():
         return int(ident) if ident else None
     except Exception:
         return None
+
+def _courses_teaching(problem, skills, limit=3):
+    """Courses whose main skill this challenge practises, closest in wording first."""
+    text = ' '.join([problem.title, (problem.tags or '').replace(',', ' '), *(s['name'] for s in skill_dicts(skills))])
+    ids = [int(r['id']) for r in engine.tfidf_search(text, top_n=300)]
+    found = {c.id: c for c in Course.query.filter(Course.id.in_(ids))}
+    ranked = [found[i] for i in ids if i in found and course_skills(found[i])[:1]]
+    # The first skill is the one the challenge practises most
+    ranked = [c for skill in skills for c in ranked if course_skills(c)[0] == skill]
+    return [{'id': c.id, 'title': c.title, 'platform': c.platform, 'price': c.price} for c in ranked[:limit]]
+
 
 # ── GET /api/problems ──────────────────────────────────────────────────────
 @challenges_bp.route('', methods=['GET'])
@@ -47,6 +61,12 @@ def get_problems():
 
     problems = query.order_by(Problem.id.asc()).all()
 
+    # Share of submissions that were accepted, from real submissions only
+    totals = dict(db.session.query(Submission.problem_id, db.func.count(Submission.id))
+                  .group_by(Submission.problem_id).all())
+    accepted = dict(db.session.query(Submission.problem_id, db.func.count(Submission.id))
+                    .filter(Submission.status == 'Accepted').group_by(Submission.problem_id).all())
+
     items = []
     for p in problems:
         tags_list = [t.strip() for t in p.tags.split(',') if t.strip()] if p.tags else []
@@ -56,7 +76,7 @@ def get_problems():
             'title': p.title,
             'difficulty': p.difficulty,
             'tags': tags_list,
-            'acceptance': p.acceptance,
+            'acceptance': round(100 * accepted.get(p.id, 0) / totals[p.id]) if p.id in totals else None,
             'solved': p.id in solved_set,
         })
 
@@ -111,11 +131,15 @@ def get_problem_detail(slug):
     data = problem.to_dict(include_hidden=False)
     data['solved'] = is_solved
     data['last_solve'] = last_solved_code
+    skills = problem_skills(problem)
+    data['skills'] = skill_dicts(skills)
+    data['courses'] = _courses_teaching(problem, skills)
     return jsonify(data), 200
 
 
 # ── POST /api/problems/<slug>/run ───────────────────────────────────────────
 @challenges_bp.route('/<slug>/run', methods=['POST'])
+@jwt_required()
 def run_problem_code(slug):
     """
     Run user code against visible sample test cases.

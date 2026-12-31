@@ -10,7 +10,6 @@ class Problem(db.Model):
     title              = db.Column(db.String(200), nullable=False)
     difficulty         = db.Column(db.String(20),  nullable=False, default='easy') # easy, medium, hard
     tags               = db.Column(db.String(300), default='')
-    acceptance         = db.Column(db.String(20),  default='50.0%')
     description        = db.Column(db.Text, nullable=False)
     examples           = db.Column(db.Text, default='[]')
     constraints        = db.Column(db.Text, default='[]')
@@ -46,7 +45,6 @@ class Problem(db.Model):
             'title':              self.title,
             'difficulty':         self.difficulty,
             'tags':               [t.strip() for t in self.tags.split(',') if t.strip()] if self.tags else [],
-            'acceptance':         self.acceptance,
             'description':        self.description,
             'examples':           ex,
             'constraints':        con,
@@ -63,20 +61,15 @@ class SolvedProblem(db.Model):
     id                  = db.Column(db.Integer, primary_key=True)
     user_id             = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     problem_id          = db.Column(db.Integer, db.ForeignKey('problem.id'), nullable=True)
-    course_challenge_id = db.Column(db.Integer, db.ForeignKey('course_challenge.id'), nullable=True)
     language    = db.Column(db.String(30), default='python')
     code        = db.Column(db.Text, default='')
     solved_at   = db.Column(db.DateTime, default=datetime.utcnow)
-
-    # We remove the unique constraint so users can solve multiple course challenges,
-    # or we can keep it for normal problems. Let's just remove it and handle logic in routes.
 
     def to_dict(self):
         return {
             'id':                  self.id,
             'user_id':             self.user_id,
             'problem_id':          self.problem_id,
-            'course_challenge_id': self.course_challenge_id,
             'language':   self.language,
             'solved_at':  self.solved_at.isoformat(),
         }

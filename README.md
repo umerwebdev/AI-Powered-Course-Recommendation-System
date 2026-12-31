@@ -13,8 +13,8 @@ CourseFusion helps learners find online courses by describing what they want to 
 - **Platform comparison:** two platforms side by side for the same learning goal.
 - **Course pages:** full details, similar courses, and YouTube courses played on the page.
 - **My Learning:** enroll, track progress, and keep finished and saved courses in one place.
-- **Coding challenges:** 15 problems with an in-browser editor, run against test cases in Python or JavaScript.
-- **Course tests:** a challenge generated for a course's topics with Google Gemini.
+- **Coding challenges:** 23 problems with an in-browser editor, run against test cases in Python or JavaScript, with courses that teach each one.
+- **Course tests:** two coding challenges for Python, JavaScript, Node.js, Django and algorithms courses, and an 8-question quiz for the other 29 skills.
 - **Accounts and community:** profiles, activity heatmap, following and a leaderboard.
 
 ## Tech stack
@@ -56,6 +56,8 @@ The application reads `backend/ml/data/courses.csv`. The rows in `backend/ml/mod
 
 You need Python 3.12 and Node.js 20.9 or newer. Node.js is also used by the backend to run JavaScript challenge solutions.
 
+On Linux, install the sandbox that runs learners' code: `sudo apt install bubblewrap`. On Windows, use WSL. Without the sandbox everything else works, but code will not run unless you set `ALLOW_UNSANDBOXED_CODE=1`.
+
 ### 1. Backend
 
 ```bash
@@ -70,7 +72,7 @@ python scripts/seed_problems.py  # loads the coding problems
 python run.py
 ```
 
-The API runs at <http://localhost:5002>. If you already have a database from an older version, run `python scripts/migrate_db.py` once before starting.
+The API runs at <http://localhost:5002>. After updating from an older version, run `python scripts/seed_problems.py` again to add new challenges.
 
 ### 2. Frontend
 
@@ -89,15 +91,15 @@ Open <http://localhost:3000>.
 
 | Variable | File | Purpose |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | `backend/.env` | Generates course tests |
 | `JWT_SECRET_KEY` | `backend/.env` | Signs login tokens; always set this in production |
 | `DATABASE_URL` | `backend/.env` | Optional database connection |
 | `CORS_ORIGINS` | `backend/.env` | Optional frontend origin allowed to call the API |
+| `ALLOW_UNSANDBOXED_CODE` | `backend/.env` | Set to `1` to run code without the sandbox, on your own computer only |
 | `NEXT_PUBLIC_API_BASE_URL` | `frontend/.env.local` | Backend address used by the browser |
 
 Never commit `.env` files. For a deployed site, set these in the hosting provider. `NEXT_PUBLIC_API_BASE_URL` must be the public backend address, and the frontend must be rebuilt after it changes.
 
-> **Security:** challenge solutions run as ordinary processes on the backend machine, without a sandbox. Isolate code execution before opening the backend to the public.
+> **Security:** learners' code runs in a [bubblewrap](https://github.com/containers/bubblewrap) sandbox with no network and no access to the project, its keys or its database. Memory, processes, output and time are limited.
 
 ## Tests
 
