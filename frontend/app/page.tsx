@@ -220,7 +220,7 @@ export default function Home() {
 
             {/* Subheadline */}
             <p className="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto mb-4 leading-relaxed" data-animate="fade-up">
-              Describe what you want to learn in plain English. SmartCourse's dual AI engines search across
+              Describe what you want to learn in plain English. CourseFusion's dual AI engines search across
               <span className="text-blue-300 font-semibold"> YouTube</span>,
               <span className="text-blue-300 font-semibold"> Coursera</span>, and
               <span className="text-blue-300 font-semibold"> Udemy</span> —
@@ -442,7 +442,7 @@ export default function Home() {
             <div className="text-center mb-14" data-animate="fade-up">
               <span className="badge badge-purple mb-4">Features</span>
               <h2 className="font-display text-4xl font-bold text-white mb-4">Everything You Need to Learn Smarter</h2>
-              <p className="text-slate-400 max-w-xl mx-auto">SmartCourse is built for students who want to stop scrolling and start learning — with AI doing the heavy lifting.</p>
+              <p className="text-slate-400 max-w-xl mx-auto">CourseFusion is built for students who want to stop scrolling and start learning — with AI doing the heavy lifting.</p>
             </div>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
               {/* Feature cards */}

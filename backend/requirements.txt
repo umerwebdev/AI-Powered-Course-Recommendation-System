@@ -12,3 +12,5 @@ joblib
 python-dotenv
 gunicorn
 google-generativeai
+scrapetube
+requests

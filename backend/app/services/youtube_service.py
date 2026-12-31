@@ -136,6 +136,9 @@ def live_fetch_youtube_courses(query: str, limit: int = 10):
                     )
                     db.session.add(new_course)
                     db.session.commit()
+                else:
+                    # Return the stored id so bookmarks point at the saved course
+                    course_dict["id"] = exists.id
             except Exception:
                 db.session.rollback()
 
