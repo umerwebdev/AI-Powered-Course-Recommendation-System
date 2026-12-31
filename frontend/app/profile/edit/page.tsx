@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import Navbar from "../../components/Navbar";
-import { API_BASE_URL } from "../../../lib/api";
+import { api } from "@/lib/api";
+import { useAuth, useRequireAuth } from "@/lib/auth";
 
 export default function EditProfilePage() {
-  const router = useRouter();
-  const [user, setUser]       = useState<any>(null);
+  const user = useRequireAuth();
+  const { updateUser } = useAuth();
+  const [error, setError]     = useState("");
   const [saving, setSaving]   = useState(false);
   const [saved, setSaved]     = useState(false);
   const [form, setForm]       = useState({
@@ -21,38 +22,31 @@ export default function EditProfilePage() {
   });
 
   useEffect(() => {
-    const raw = localStorage.getItem("cf_user");
-    if (!raw) { router.push("/login"); return; }
-    const u = JSON.parse(raw);
-    setUser(u);
+    if (!user) return;
     setForm({
-      display_name: u.display_name || "",
-      bio:          u.bio          || "",
-      avatar_url:   u.avatar_url    || "",
-      github_url:   u.github_url    || "",
-      linkedin_url:  u.linkedin_url  || "",
-      is_public:     u.is_public !== false,
+      display_name: user.display_name || "",
+      bio:          user.bio          || "",
+      avatar_url:   user.avatar_url    || "",
+      github_url:   user.github_url    || "",
+      linkedin_url:  user.linkedin_url  || "",
+      is_public:     user.is_public !== false,
     });
-  }, [router]);
+    // Only fill the form when the account changes, so a refresh never wipes edits
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setError("");
     try {
-      const token   = localStorage.getItem("cf_token");
-      const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
-        method: "PUT",
-        headers: { "Content-Type":"application/json", "Authorization":`Bearer ${token}` },
-        body: JSON.stringify(form),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const updated = { ...user, ...form };
-        localStorage.setItem("cf_user", JSON.stringify(updated));
-        setSaved(true);
-        setTimeout(() => setSaved(false), 3000);
-      }
-    } catch {}
+      const data = await api("/api/auth/me", { method: "PUT", body: form });
+      updateUser(data.user);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch {
+      setError("Your changes were not saved. Please try again.");
+    }
     setSaving(false);
   };
 
@@ -76,6 +70,7 @@ export default function EditProfilePage() {
           <div className="glass rounded-3xl p-8 border border-blue-500/20" style={{ background: "rgba(8,18,38,0.85)" }}>
             <h1 className="text-2xl font-bold text-white mb-6">Edit Profile</h1>
 
+            {error && <p role="alert" className="text-red-400 text-sm mb-6">{error}</p>}
             {saved && (
               <div className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-green-300 border border-green-500/25 mb-6"
                 style={{ background: "rgba(34,197,94,0.08)" }}>

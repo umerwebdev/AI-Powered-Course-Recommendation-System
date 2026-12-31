@@ -1,13 +1,38 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import ContinueCard from "./components/ContinueCard";
+import Navbar from "./components/Navbar";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+
+interface Stats {
+  courses: number;
+  platforms: Record<string, number>;
+  challenges: number;
+}
+
+const count = (n?: number) => (n === undefined ? "–" : n.toLocaleString());
 
 export default function Home() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const { user, ready } = useAuth();
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [learning, setLearning] = useState<any[]>([]);
+  const userId = user?.id;
+
+  useEffect(() => {
+    api<Stats>("/api/stats").then(setStats).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!userId) { setLearning([]); return; }
+    api("/api/enrollments")
+      .then(d => setLearning(d.enrollments.filter((e: any) => e.status === "learning").slice(0, 3)))
+      .catch(() => {});
+  }, [userId]);
+
   const [typedText, setTypedText] = useState("");
-  const typedRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     // ── Particles ──
@@ -38,33 +63,6 @@ export default function Home() {
       });
     }, { threshold: 0.1 });
     document.querySelectorAll('[data-animate]').forEach(el => observer.observe(el));
-
-    // ── Counter Animation ──
-    function animateCounter(id: string, target: number, suffix = '') {
-      const el = document.getElementById(id);
-      if (!el) return;
-      let current = 0;
-      const step = target / 60;
-      const timer = setInterval(() => {
-        current = Math.min(current + step, target);
-        el.textContent = Math.floor(current).toLocaleString() + suffix;
-        if (current >= target) clearInterval(timer);
-      }, 25);
-    }
-
-    const statsObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          animateCounter('stat-courses', 8500, '+');
-          animateCounter('stat-platforms', 4, '');
-          animateCounter('stat-models', 2, '');
-          animateCounter('stat-users', 1240, '+');
-          statsObserver.disconnect();
-        }
-      });
-    }, { threshold: 0.5 });
-    const statsEl = document.getElementById('stat-courses');
-    if (statsEl) statsObserver.observe(statsEl.parentElement?.parentElement as HTMLElement);
 
     // ── Typing Animation ──
     const examples = [
@@ -101,21 +99,9 @@ export default function Home() {
     }
     typeWriter();
 
-    // ── Navbar Scroll Effect ──
-    const handleScroll = () => {
-      if (window.scrollY > 30) {
-        setScrolled(true);
-      } else {
-        setScrolled(false);
-      }
-    };
-    window.addEventListener('scroll', handleScroll);
-
     return () => {
-      window.removeEventListener('scroll', handleScroll);
       clearTimeout(timer);
       observer.disconnect();
-      statsObserver.disconnect();
     };
   }, []);
 
@@ -127,74 +113,29 @@ export default function Home() {
       {/* Particle Layer */}
       <div id="particles" className="fixed inset-0 z-0 pointer-events-none overflow-hidden"></div>
 
-      {/* ───────── NAVIGATION ───────── */}
-      <nav 
-        className="nav" 
-        id="navbar" 
-        style={{
-          background: scrolled ? 'rgba(2,8,23,0.95)' : 'rgba(2,8,23,0.75)',
-          borderBottomColor: scrolled ? 'rgba(37,99,235,0.2)' : 'rgba(37,99,235,0.12)'
-        }}
-      >
-        <div className="container flex items-center justify-between w-full max-w-7xl mx-auto">
-          {/* Logo */}
-          <Link href="/" className="nav-logo gradient-text flex items-center gap-2">
-            <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-              <circle cx="16" cy="16" r="14" fill="url(#lg1)"/>
-              <path d="M10 16l4 4 8-8" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              <circle cx="16" cy="8" r="2" fill="rgba(255,255,255,0.4)"/>
-              <circle cx="24" cy="16" r="2" fill="rgba(255,255,255,0.3)"/>
-              <defs><linearGradient id="lg1" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#1d4ed8"/><stop offset="1" stopColor="#0ea5e9"/>
-              </linearGradient></defs>
-            </svg>
-            CourseFusion
-          </Link>
-
-          {/* Desktop Nav Links */}
-          <div className="hidden md:flex items-center gap-1">
-            <Link href="/" className="nav-link active">Home</Link>
-            <Link href="/search" className="nav-link">Search</Link>
-            <Link href="/compare" className="nav-link">Compare</Link>
-            <Link href="/bookmarks" className="nav-link">Bookmarks</Link>
-            <Link href="/dashboard" className="nav-link">Dashboard</Link>
-          </div>
-
-          {/* Auth Buttons */}
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="btn-ghost text-sm px-4 py-2">Sign In</Link>
-            <Link href="/register" className="btn-primary text-sm px-5 py-2">
-              <span>Get Started</span>
-              <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </Link>
-            {/* Mobile menu */}
-            <button 
-              id="mobile-menu-btn" 
-              className="btn-icon md:hidden"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* Mobile Menu */}
-      <div 
-        id="mobile-menu" 
-        className={`fixed top-[68px] left-0 right-0 z-50 glass border-t border-blue-900/30 p-4 flex-col gap-2 ${mobileMenuOpen ? 'flex' : 'hidden'} md:hidden`}
-      >
-        <Link href="/" className="nav-link block">Home</Link>
-        <Link href="/search" className="nav-link block">Search</Link>
-        <Link href="/compare" className="nav-link block">Compare</Link>
-        <Link href="/bookmarks" className="nav-link block">Bookmarks</Link>
-        <Link href="/dashboard" className="nav-link block">Dashboard</Link>
-        <div className="divider my-2"></div>
-        <Link href="/login" className="btn-ghost text-sm w-full justify-center">Sign In</Link>
-        <Link href="/register" className="btn-primary text-sm w-full justify-center"><span>Get Started</span></Link>
-      </div>
+      <Navbar />
 
       <main>
+        {user && (
+          <section className="relative z-10 pt-28 max-w-6xl mx-auto px-4">
+            <h1 className="text-2xl md:text-3xl font-bold text-white mb-5">Welcome back, {user.display_name || user.username}</h1>
+            {learning.length > 0 ? (
+              <>
+                <div className="flex justify-between items-baseline mb-3">
+                  <h2 className="text-lg font-semibold text-white">Continue learning</h2>
+                  <Link href="/my-learning" className="text-blue-400 hover:text-blue-300 text-sm">See all</Link>
+                </div>
+                <div className="grid md:grid-cols-3 gap-4">
+                  {learning.map(e => <ContinueCard key={e.course_id} enrollment={e} />)}
+                </div>
+              </>
+            ) : (
+              <p className="text-slate-400">
+                You have no courses in progress. <Link href="/search" className="text-blue-400 hover:text-blue-300">Find a course</Link> or <Link href="/challenges" className="text-blue-400 hover:text-blue-300">try a coding challenge</Link>.
+              </p>
+            )}
+          </section>
+        )}
         {/* ───────── HERO SECTION ───────── */}
         <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-24 pb-20">
           {/* Orbs */}
@@ -213,10 +154,10 @@ export default function Home() {
             </div>
 
             {/* Headline */}
-            <h1 className="font-display text-5xl md:text-7xl font-black leading-[1.05] mb-6 tracking-tight" data-animate="fade-up">
+            <h2 className="font-display text-5xl md:text-7xl font-black leading-[1.05] mb-6 tracking-tight" data-animate="fade-up">
               <span className="gradient-text-white">Find Your Perfect</span><br/>
               <span className="gradient-text">Course With AI</span>
-            </h1>
+            </h2>
 
             {/* Subheadline */}
             <p className="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto mb-4 leading-relaxed" data-animate="fade-up">
@@ -246,17 +187,6 @@ export default function Home() {
 
             {/* Floating Course Preview Cards */}
             <div className="relative max-w-4xl mx-auto hidden lg:block" data-animate="fade-up">
-              {/* Left Card */}
-              <div className="absolute -left-8 top-0 w-56 glass p-4 rounded-2xl floating text-left shadow-2xl border border-blue-500/20">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="badge badge-blue">YouTube</span>
-                  <span className="badge badge-cyan">Free</span>
-                </div>
-                <p className="text-sm font-semibold text-white leading-tight mb-1">Python Full Course for Beginners</p>
-                <p className="text-xs text-slate-400">freeCodeCamp · 4.8★ · 4.5h</p>
-                <div className="mt-2 score-bar"><div className="score-bar-fill" style={{width: '94%'}}></div></div>
-                <p className="text-xs text-blue-300 mt-1">94% match</p>
-              </div>
               {/* Center Preview */}
               <div className="glass rounded-2xl p-6 border border-blue-500/25 mx-12">
                 <div className="flex items-center gap-3 mb-4">
@@ -264,7 +194,7 @@ export default function Home() {
                     <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke="white" strokeWidth="2"/><path d="m21 21-4.35-4.35" stroke="white" strokeWidth="2" strokeLinecap="round"/></svg>
                   </div>
                   <div className="text-left">
-                    <p className="text-xs text-slate-400 font-mono">AI is reasoning…</p>
+                    <p className="text-xs text-slate-400 font-mono">Example search</p>
                     <p className="text-sm font-semibold text-white">"I want to learn Python for data science"</p>
                   </div>
                 </div>
@@ -272,25 +202,12 @@ export default function Home() {
                   <div className="bg-blue-500/10 rounded-xl p-3 text-left border border-blue-500/15">
                     <p className="text-xs text-blue-400 font-semibold mb-1">TF-IDF Engine</p>
                     <p className="text-xs text-slate-400">Keyword-based matching</p>
-                    <p className="text-blue-300 font-bold text-sm mt-1">10 results ✓</p>
                   </div>
                   <div className="bg-cyan-500/10 rounded-xl p-3 text-left border border-cyan-500/15">
                     <p className="text-xs text-cyan-400 font-semibold mb-1">Neural Engine</p>
                     <p className="text-xs text-slate-400">Semantic understanding</p>
-                    <p className="text-cyan-300 font-bold text-sm mt-1">10 results ✓</p>
                   </div>
                 </div>
-              </div>
-              {/* Right Card */}
-              <div className="absolute -right-8 top-0 w-56 glass p-4 rounded-2xl floating-delayed text-left shadow-2xl border border-blue-500/20">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="badge platform-coursera">Coursera</span>
-                  <span className="badge badge-yellow">Paid</span>
-                </div>
-                <p className="text-sm font-semibold text-white leading-tight mb-1">IBM Data Science Professional Certificate</p>
-                <p className="text-xs text-slate-400">IBM · 4.6★ · 10 courses</p>
-                <div className="mt-2 score-bar"><div className="score-bar-fill" style={{width: '89%'}}></div></div>
-                <p className="text-xs text-blue-300 mt-1">89% match</p>
               </div>
             </div>
           </div>
@@ -301,20 +218,20 @@ export default function Home() {
           <div className="container">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
               <div data-animate="fade-up">
-                <div className="stat-number" id="stat-courses">0</div>
-                <p className="text-slate-400 text-sm mt-1">Courses Indexed</p>
+                <div className="stat-number" id="stat-courses">{count(stats?.courses)}</div>
+                <p className="text-slate-400 text-sm mt-1">Courses</p>
               </div>
               <div data-animate="fade-up">
-                <div className="stat-number" id="stat-platforms">0</div>
-                <p className="text-slate-400 text-sm mt-1">Platforms Covered</p>
+                <div className="stat-number" id="stat-platforms">{count(stats && Object.keys(stats.platforms).length || undefined)}</div>
+                <p className="text-slate-400 text-sm mt-1">Platforms</p>
               </div>
               <div data-animate="fade-up">
-                <div className="stat-number" id="stat-models">0</div>
-                <p className="text-slate-400 text-sm mt-1">AI Models Running</p>
+                <div className="stat-number" id="stat-models">{2}</div>
+                <p className="text-slate-400 text-sm mt-1">Search engines</p>
               </div>
               <div data-animate="fade-up">
-                <div className="stat-number" id="stat-users">0</div>
-                <p className="text-slate-400 text-sm mt-1">Searches Today</p>
+                <div className="stat-number" id="stat-users">{count(stats?.challenges)}</div>
+                <p className="text-slate-400 text-sm mt-1">Coding challenges</p>
               </div>
             </div>
           </div>
@@ -341,7 +258,7 @@ export default function Home() {
                 </div>
                 <h3 className="text-white font-bold mb-1">YouTube</h3>
                 <p className="text-slate-400 text-sm">Free video courses</p>
-                <p className="text-red-400 text-xs mt-2 font-mono">2,400+ courses</p>
+                <p className="text-red-400 text-xs mt-2 font-mono">{count(stats?.platforms.youtube)} courses</p>
               </div>
 
               {/* Coursera */}
@@ -354,7 +271,7 @@ export default function Home() {
                 </div>
                 <h3 className="text-white font-bold mb-1">Coursera</h3>
                 <p className="text-slate-400 text-sm">University certificates</p>
-                <p className="text-blue-400 text-xs mt-2 font-mono">3,100+ courses</p>
+                <p className="text-blue-400 text-xs mt-2 font-mono">{count(stats?.platforms.coursera)} courses</p>
               </div>
 
               {/* Udemy */}
@@ -367,7 +284,7 @@ export default function Home() {
                 </div>
                 <h3 className="text-white font-bold mb-1">Udemy</h3>
                 <p className="text-slate-400 text-sm">Project-based learning</p>
-                <p className="text-purple-400 text-xs mt-2 font-mono">2,200+ courses</p>
+                <p className="text-purple-400 text-xs mt-2 font-mono">{count(stats?.platforms.udemy)} courses</p>
               </div>
             </div>
 
@@ -474,24 +391,24 @@ export default function Home() {
                 <div className="feature-icon w-12 h-12 rounded-xl flex items-center justify-center mb-4" style={{background: 'rgba(245,158,11,0.15)', color: '#fcd34d', border:'1px solid rgba(245,158,11,0.2)'}}>
                   <svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-3.5L5 21V5z"/></svg>
                 </div>
-                <h3 className="text-white font-bold mb-2">Bookmarks & Learning Paths</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">Save courses and arrange them into structured learning journeys.</p>
+                <h3 className="text-white font-bold mb-2">My Learning</h3>
+                <p className="text-slate-400 text-sm leading-relaxed">Save courses, enroll, and pick up where you left off.</p>
               </div>
 
               <div className="feature-card glass glass-hover p-6 rounded-2xl" data-animate="fade-up">
                 <div className="feature-icon w-12 h-12 rounded-xl flex items-center justify-center mb-4" style={{background: 'rgba(16,185,129,0.15)', color: '#6ee7b7', border:'1px solid rgba(16,185,129,0.2)'}}>
                   <svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
                 </div>
-                <h3 className="text-white font-bold mb-2">Search History</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">Every search saved. Re-run past queries or see how results evolve over time.</p>
+                <h3 className="text-white font-bold mb-2">Coding Challenges</h3>
+                <p className="text-slate-400 text-sm leading-relaxed">Practise in the browser with Python or JavaScript and check your code against tests.</p>
               </div>
 
               <div className="feature-card glass glass-hover p-6 rounded-2xl" data-animate="fade-up">
                 <div className="feature-icon w-12 h-12 rounded-xl flex items-center justify-center mb-4" style={{background: 'rgba(239,68,68,0.15)', color: '#fca5a5', border:'1px solid rgba(239,68,68,0.2)'}}>
                   <svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
                 </div>
-                <h3 className="text-white font-bold mb-2">Analytics Dashboard</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">Track your learning interests, model preferences, and search trends over time.</p>
+                <h3 className="text-white font-bold mb-2">Public Profile</h3>
+                <p className="text-slate-400 text-sm leading-relaxed">Show your activity, streaks and solved problems, and follow other learners.</p>
               </div>
             </div>
           </div>
@@ -506,14 +423,16 @@ export default function Home() {
               <h2 className="font-display text-4xl md:text-5xl font-black text-white mb-4 relative">
                 Ready to Find Your Next<br/><span className="gradient-text">Course?</span>
               </h2>
-              <p className="text-slate-400 max-w-lg mx-auto mb-8 relative">Join thousands of students using AI to discover courses that actually match their goals.</p>
+              <p className="text-slate-400 max-w-lg mx-auto mb-8 relative">Describe your goal and see which courses match it.</p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center relative">
+                {ready && !user && (
                 <Link href="/register" className="btn-primary text-base px-10 py-4">
                   <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 14a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7z"/></svg>
                   <span>Create Free Account</span>
                 </Link>
-                <Link href="/search" className="btn-ghost text-base px-10 py-4">
-                  Try Without Signing Up →
+                )}
+                <Link href="/search" className={`${user ? "btn-primary" : "btn-ghost"} text-base px-10 py-4`}>
+                  <span>Search courses</span>
                 </Link>
               </div>
             </div>
@@ -528,10 +447,11 @@ export default function Home() {
                 ✦ CourseFusion
               </Link>
               <p className="text-slate-500 text-sm">Final Year Project — AI-Powered Course Recommendation System</p>
-              <div className="flex gap-4">
+              <div className="flex flex-wrap justify-center gap-4">
+                <Link href="/challenges" className="text-slate-500 hover:text-blue-400 text-sm transition-colors">Challenges</Link>
+                <Link href="/leaderboard" className="text-slate-500 hover:text-blue-400 text-sm transition-colors">Leaderboard</Link>
                 <Link href="/search" className="text-slate-500 hover:text-blue-400 text-sm transition-colors">Search</Link>
                 <Link href="/compare" className="text-slate-500 hover:text-blue-400 text-sm transition-colors">Compare</Link>
-                <Link href="/dashboard" className="text-slate-500 hover:text-blue-400 text-sm transition-colors">Dashboard</Link>
               </div>
             </div>
           </div>

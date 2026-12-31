@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { API_BASE_URL } from "../../lib/api";
+import { API_BASE_URL } from "@/lib/api";
+import { useAuth, useRedirectWhenSignedIn } from "@/lib/auth";
 
 export default function LoginPage() {
-  const router = useRouter();
+  const { signIn } = useAuth();
+  useRedirectWhenSignedIn();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword]     = useState("");
   const [showPw, setShowPw]         = useState(false);
@@ -30,9 +31,7 @@ export default function LoginPage() {
       if (!res.ok) {
         setError(data.error || "Invalid credentials. Please try again.");
       } else {
-        localStorage.setItem("cf_token", data.access_token);
-        localStorage.setItem("cf_user", JSON.stringify(data.user));
-        router.push("/dashboard");
+        signIn(data.access_token, data.user);
       }
     } catch {
       setError("Cannot reach the server. Make sure the backend is running.");

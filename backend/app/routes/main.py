@@ -12,7 +12,7 @@ def index():
     return jsonify({
         'status': 'online',
         'project': 'SmartCourse AI Backend',
-        'endpoints': ['/api/search', '/api/compare', '/api/history', '/api/init-db']
+        'endpoints': ['/api/search', '/api/compare', '/api/init-db']
     })
 
 @main_bp.route('/api/search', methods=['POST'])
@@ -133,11 +133,6 @@ def compare():
         'winner': winner.capitalize(),
         'verdict': f"{winner.capitalize()} offers the most relevant content for your search goal based on semantic similarity."
     })
-
-@main_bp.route('/api/history', methods=['GET'])
-def get_history():
-    history = SearchHistory.query.order_by(SearchHistory.timestamp.desc()).limit(10).all()
-    return jsonify([{'query': h.query, 'timestamp': h.timestamp.isoformat()} for h in history])
 
 @main_bp.route('/api/init-db', methods=['GET'])
 def init_db():

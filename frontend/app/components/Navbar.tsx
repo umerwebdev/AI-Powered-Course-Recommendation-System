@@ -2,23 +2,17 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth";
 
 export default function Navbar() {
   const [scrolled, setScrolled]         = useState(false);
   const [mobileOpen, setMobileOpen]     = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [user, setUser]                 = useState<{ username: string; display_name?: string; avatar_url?: string } | null>(null);
   const dropdownRef                     = useRef<HTMLDivElement>(null);
   const pathname                        = usePathname();
-
-  /* ── Read user from localStorage (populated by login/register) ── */
-  useEffect(() => {
-    const stored = localStorage.getItem("cf_user");
-    if (stored) {
-      try { setUser(JSON.parse(stored)); } catch {}
-    }
-  }, [pathname]); // re-run on route change so navbar updates after login
+  const router                          = useRouter();
+  const { user, ready, signOut }        = useAuth();
 
   /* ── Scroll shadow ── */
   useEffect(() => {
@@ -39,15 +33,27 @@ export default function Navbar() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("cf_token");
-    localStorage.removeItem("cf_user");
-    setUser(null);
     setDropdownOpen(false);
-    window.location.href = "/";
+    setMobileOpen(false);
+    router.push("/");
+    signOut();
   };
 
-  const isActive = (path: string) =>
-    pathname === path ? "nav-link active" : "nav-link";
+  const links = [
+    { href: "/", label: "Home" },
+    { href: "/search", label: "Courses" },
+    { href: "/challenges", label: "Challenges" },
+    ...(user ? [{ href: "/my-learning", label: "My Learning" }] : []),
+    { href: "/leaderboard", label: "Leaderboard" },
+    { href: "/compare", label: "Compare" },
+  ];
+
+  const isActive = (path: string) => {
+    const active = path === "/"
+      ? pathname === "/"
+      : pathname.startsWith(path) || (path === "/search" && pathname.startsWith("/course/"));
+    return active ? "nav-link active" : "nav-link";
+  };
 
   const initials = user
     ? (user.display_name || user.username).slice(0, 2).toUpperCase()
@@ -83,12 +89,8 @@ export default function Navbar() {
           </Link>
 
           {/* ── Desktop Links ── */}
-          <div className="hidden md:flex items-center gap-1">
-            <Link href="/"            className={isActive("/")}>Home</Link>
-            <Link href="/search"      className={isActive("/search")}>Courses</Link>
-            <Link href="/challenges"  className={isActive("/challenges")}>Challenges</Link>
-            <Link href="/leaderboard" className={isActive("/leaderboard")}>Leaderboard</Link>
-            <Link href="/compare"     className={isActive("/compare")}>Compare</Link>
+          <div className="hidden lg:flex items-center gap-1">
+            {links.map(l => <Link key={l.href} href={l.href} className={isActive(l.href)}>{l.label}</Link>)}
           </div>
 
           {/* ── Auth Area ── */}
@@ -130,10 +132,6 @@ export default function Navbar() {
                       <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="2"/></svg>
                       Dashboard
                     </Link>
-                    <Link href="/bookmarks" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-blue-500/12 hover:text-white transition-all" onClick={() => setDropdownOpen(false)}>
-                      <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-                      Bookmarks
-                    </Link>
                     <Link href="/profile/edit" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-blue-500/12 hover:text-white transition-all" onClick={() => setDropdownOpen(false)}>
                       <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                       Edit Profile
@@ -146,11 +144,11 @@ export default function Navbar() {
                   </div>
                 )}
               </div>
-            ) : (
+            ) : ready && (
               /* Logged-out: Sign In + Get Started */
               <>
                 <Link href="/login"    className="btn-ghost text-sm px-4 py-2">Sign In</Link>
-                <Link href="/register" className="btn-primary text-sm px-5 py-2">
+                <Link href="/register" className="btn-primary text-sm px-5 py-2 !hidden sm:!inline-flex">
                   <span>Get Started</span>
                   <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </Link>
@@ -159,9 +157,11 @@ export default function Navbar() {
 
             {/* Mobile hamburger */}
             <button
-              className="btn-icon md:hidden"
+              className="btn-icon lg:hidden"
               onClick={() => setMobileOpen(prev => !prev)}
               id="mobile-menu-btn"
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileOpen}
             >
               {mobileOpen ? (
                 <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M18 6L6 18M6 6l12 12"/></svg>
@@ -176,20 +176,17 @@ export default function Navbar() {
       {/* ── Mobile Menu ── */}
       {mobileOpen && (
         <div
-          className="fixed top-[68px] left-0 right-0 z-50 border-t border-blue-900/30 p-4 flex flex-col gap-2 md:hidden"
+          className="fixed top-[68px] left-0 right-0 z-50 border-t border-blue-900/30 p-4 flex flex-col gap-2 lg:hidden"
           style={{ background: "rgba(2,8,23,0.98)", backdropFilter: "blur(20px)" }}
         >
-          <Link href="/"            className="nav-link block" onClick={() => setMobileOpen(false)}>Home</Link>
-          <Link href="/search"      className="nav-link block" onClick={() => setMobileOpen(false)}>Courses</Link>
-          <Link href="/challenges"  className="nav-link block" onClick={() => setMobileOpen(false)}>Challenges</Link>
-          <Link href="/leaderboard" className="nav-link block" onClick={() => setMobileOpen(false)}>Leaderboard</Link>
-          <Link href="/compare"     className="nav-link block" onClick={() => setMobileOpen(false)}>Compare</Link>
+          {links.map(l => (
+            <Link key={l.href} href={l.href} className={`${isActive(l.href)} block`} onClick={() => setMobileOpen(false)}>{l.label}</Link>
+          ))}
           <div className="h-px bg-blue-900/40 my-2"/>
           {user ? (
             <>
               <Link href={`/profile/${user.username}`} className="nav-link block" onClick={() => setMobileOpen(false)}>My Profile</Link>
               <Link href="/dashboard"  className="nav-link block" onClick={() => setMobileOpen(false)}>Dashboard</Link>
-              <Link href="/bookmarks"  className="nav-link block" onClick={() => setMobileOpen(false)}>Bookmarks</Link>
               <button onClick={handleLogout} className="text-left px-4 py-2 text-sm text-red-400 rounded-lg hover:bg-red-500/10 transition-all">Logout</button>
             </>
           ) : (

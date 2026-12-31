@@ -75,6 +75,21 @@ class RecommendationEngine:
         
         return results
 
+    def similar_course_ids(self, course, top_n=4):
+        """Ids of the catalogue courses closest to this one by subject and wording."""
+        if self.tfidf_matrix is None:
+            return []
+        text = ' '.join(filter(None, [course.title, course.subject, course.tags]))
+        scores = cosine_similarity(self.tfidf_vectorizer.transform([text]), self.tfidf_matrix).flatten()
+
+        ids = []
+        for idx in scores.argsort()[::-1]:
+            if scores[idx] <= 0.02 or len(ids) == top_n:
+                break
+            if int(self.df.iloc[idx]['id']) != course.id:
+                ids.append(int(self.df.iloc[idx]['id']))
+        return ids
+
     def neural_search(self, query, top_n=10):
         if self.df is None or self.df.empty:
             return []
