@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
@@ -32,12 +32,18 @@ def create_app():
     bcrypt.init_app(app)
     jwt.init_app(app)
 
+    # A malformed token means the same to the frontend as an expired one: sign in again
+    @jwt.invalid_token_loader
+    def invalid_token(_reason):
+        return jsonify({'error': 'Please sign in again'}), 401
+
     # ── Import ALL models so SQLAlchemy creates the tables ────────────────
     with app.app_context():
         from .models.course  import Course, SearchHistory, Bookmark
         from .models.user    import User, Follow
         from .models.problem import Problem, SolvedProblem, Submission
         from .models.course_challenge import CourseChallenge
+        from .models.enrollment import Enrollment
 
     # ── Register blueprints ───────────────────────────────────────────────
     from .routes.main      import main_bp
@@ -48,7 +54,12 @@ def create_app():
     from .routes.social    import social_bp
     from .routes.course_challenges import course_challenges_bp
     
+    from .routes.courses import courses_bp
+    from .routes.enrollments import enrollments_bp
+
     app.register_blueprint(main_bp)
+    app.register_blueprint(courses_bp,           url_prefix='/api')
+    app.register_blueprint(enrollments_bp,       url_prefix='/api/enrollments')
     app.register_blueprint(auth_bp,              url_prefix='/api/auth')
     app.register_blueprint(challenges_bp,        url_prefix='/api/problems')
     app.register_blueprint(profile_bp,           url_prefix='/api/profile')

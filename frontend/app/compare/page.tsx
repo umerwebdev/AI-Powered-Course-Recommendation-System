@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Navbar from "../components/Navbar";
 import "./page.css";
 
 const platformNames: Record<string, string> = { youtube: 'YouTube', coursera: 'Coursera', udemy: 'Udemy' };
@@ -95,25 +96,7 @@ export default function ComparePage() {
     <div className="bg-grid min-h-screen">
       <div className="aurora"></div>
 
-      <nav className="nav">
-        <div className="container flex items-center justify-between w-full max-w-7xl mx-auto">
-          <Link href="/" className="nav-logo gradient-text flex items-center gap-2">
-            <svg width="24" height="24" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14" fill="url(#lnc)"/><path d="M10 16l4 4 8-8" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><defs><linearGradient id="lnc" x1="0" y1="0" x2="32" y2="32"><stop stopColor="#1d4ed8"/><stop offset="1" stopColor="#0ea5e9"/></linearGradient></defs></svg>
-            CourseFusion
-          </Link>
-          <div className="hidden md:flex items-center gap-1">
-            <Link href="/" className="nav-link">Home</Link>
-            <Link href="/search" className="nav-link">Search</Link>
-            <Link href="/compare" className="nav-link active">Compare</Link>
-            <Link href="/bookmarks" className="nav-link">Bookmarks</Link>
-            <Link href="/dashboard" className="nav-link">Dashboard</Link>
-          </div>
-          <div className="flex gap-3">
-            <Link href="/login" className="btn-ghost text-sm px-4 py-2">Sign In</Link>
-            <Link href="/register" className="btn-primary text-sm px-4 py-2"><span>Get Started</span></Link>
-          </div>
-        </div>
-      </nav>
+      <Navbar />
 
       <main className="pt-24 pb-16 relative z-10">
         <div className="max-w-7xl mx-auto px-6">

@@ -11,9 +11,11 @@ CourseFusion helps learners find online courses by describing what they want to 
 - **Course search:** keyword matching (TF-IDF), semantic matching (sentence embeddings), or both combined.
 - **Live YouTube results:** fetched when the catalogue has few YouTube matches for a search.
 - **Platform comparison:** two platforms side by side for the same learning goal.
+- **Course pages:** full details, similar courses, and YouTube courses played on the page.
+- **My Learning:** enroll, track progress, and keep finished and saved courses in one place.
 - **Coding challenges:** 15 problems with an in-browser editor, run against test cases in Python or JavaScript.
 - **Course tests:** a challenge generated for a course's topics with Google Gemini.
-- **Accounts and community:** profiles, bookmarks, activity heatmap, following and a leaderboard.
+- **Accounts and community:** profiles, activity heatmap, following and a leaderboard.
 
 ## Tech stack
 
@@ -35,7 +37,7 @@ CourseFusion helps learners find online courses by describing what they want to 
 │   └── run.py          Starts the API
 ├── frontend/
 │   ├── app/            Pages and components
-│   └── lib/            API helpers
+│   └── lib/            Login state, API and course helpers
 └── Course Data/        Original Udemy datasets
 ```
 

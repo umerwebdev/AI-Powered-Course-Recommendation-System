@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import ContinueCard from "../components/ContinueCard";
 import Navbar from "../components/Navbar";
 import ActivityHeatmap from "../components/ActivityHeatmap";
-import { API_BASE_URL } from "../../lib/api";
+import { api } from "@/lib/api";
+import { useRequireAuth } from "@/lib/auth";
 
 const diffColor: Record<string, string> = {
   easy:   "#22c55e",
@@ -14,19 +15,15 @@ const diffColor: Record<string, string> = {
 };
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<{ username: string; display_name?: string; avatar_url?: string } | null>(null);
+  const user = useRequireAuth();
+  const userId = user?.id;
+  const username = user?.username;
+  const [learning, setLearning] = useState<any[] | null>(null);
   const [liveStats, setLiveStats] = useState<any>(null);
+  const [rank, setRank] = useState<number | null>(null);
   const [time, setTime] = useState("");
   const [bookmarks, setBookmarks] = useState<any[]>([]);
   const [feed, setFeed] = useState<any[]>([]);
-
-  /* ── Auth guard ── */
-  useEffect(() => {
-    const stored = localStorage.getItem("cf_user");
-    if (!stored) { router.push("/login"); return; }
-    try { setUser(JSON.parse(stored)); } catch { router.push("/login"); }
-  }, [router]);
 
   /* ── Greeting by time ── */
   useEffect(() => {
@@ -36,45 +33,16 @@ export default function DashboardPage() {
     else setTime("Good evening");
   }, []);
 
-  /* ── Fetch bookmarks ── */
+  /* ── Load courses, saved courses, feed and rank ── */
   useEffect(() => {
-    const token = localStorage.getItem("cf_token");
-    if (!token) return;
-    fetch(`${API_BASE_URL}/api/bookmarks`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(r => r.json())
-      .then(data => setBookmarks((data.bookmarks || []).slice(0, 3)))
+    if (!userId) return;
+    api("/api/enrollments")
+      .then(d => setLearning(d.enrollments.filter((e: any) => e.status === "learning").slice(0, 2)))
       .catch(() => {});
-  }, []);
-
-  /* ── Fetch activity feed ── */
-  useEffect(() => {
-    const token = localStorage.getItem("cf_token");
-    if (!token) return;
-    fetch(`${API_BASE_URL}/api/feed`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(r => r.json())
-      .then(data => setFeed(data.feed || []))
-      .catch(() => {});
-  }, []);
-
-  /* ── Fetch real rank from profile endpoint ── */
-  useEffect(() => {
-    if (!user) return;
-    const token = localStorage.getItem("cf_token");
-    fetch(`${API_BASE_URL}/api/profile/${user.username}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-      .then(r => r.json())
-      .then(data => {
-        if (data.user?.rank) {
-          setLiveStats((prev: any) => ({ ...(prev || {}), rank: data.user.rank }));
-        }
-      })
-      .catch(() => {});
-  }, [user]);
+    api("/api/bookmarks").then(d => setBookmarks(d.bookmarks.slice(0, 3))).catch(() => {});
+    api("/api/feed").then(d => setFeed(d.feed)).catch(() => {});
+    api(`/api/profile/${username}`).then(d => setRank(d.user.total_solved ? d.user.rank : null)).catch(() => {});
+  }, [userId, username]);
 
   if (!user) return null;
 
@@ -110,13 +78,32 @@ export default function DashboardPage() {
             </Link>
           </div>
 
+          {/* ── Continue learning ── */}
+          {learning && (
+            <section className="mb-8">
+              <div className="flex justify-between items-baseline mb-3">
+                <h2 className="text-white font-bold">Continue learning</h2>
+                <Link href="/my-learning" className="text-xs text-blue-400 hover:text-blue-300">See all →</Link>
+              </div>
+              {learning.length > 0 ? (
+                <div className="grid md:grid-cols-2 gap-4">
+                  {learning.map(e => <ContinueCard key={e.course_id} enrollment={e} />)}
+                </div>
+              ) : (
+                <p className="text-slate-400 text-sm">
+                  You have no courses in progress. <Link href="/search" className="text-blue-400 hover:text-blue-300">Find a course</Link>.
+                </p>
+              )}
+            </section>
+          )}
+
           {/* ── Stats Row ── */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             {[
-              { label: "Problems Solved", value: liveStats?.total_solved ?? (user as any).total_solved ?? 0, icon: "✅", color: "#22c55e" },
+              { label: "Problems Solved", value: liveStats?.total_solved ?? user.total_solved ?? 0, icon: "✅", color: "#22c55e" },
               { label: "Day Streak",      value: `${liveStats?.current_streak ?? 0} 🔥`,                      icon: "🔥", color: "#f59e0b" },
               { label: "Longest Streak",  value: `⚡ ${liveStats?.longest_streak ?? 0}`,                      icon: "⚡", color: "#3b82f6" },
-              { label: "Global Rank",     value: liveStats?.rank ? `#${liveStats.rank}` : "—",               icon: "🏆", color: "#a855f7" },
+              { label: "Global Rank",     value: rank ? `#${rank}` : "—",               icon: "🏆", color: "#a855f7" },
             ].map((s) => (
               <div key={s.label} className="glass rounded-2xl p-5 border border-blue-500/15 flex flex-col gap-1">
                 <span className="text-2xl font-bold text-white">{s.value}</span>
@@ -202,14 +189,14 @@ export default function DashboardPage() {
               <div className="glass rounded-2xl p-6 border border-blue-500/15">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-white font-semibold">Saved Courses</h2>
-                  <Link href="/bookmarks" className="text-xs text-blue-400 hover:text-blue-300">See all →</Link>
+                  <Link href="/my-learning?tab=saved" className="text-xs text-blue-400 hover:text-blue-300">See all →</Link>
                 </div>
                 {bookmarks.length === 0 ? (
-                  <p className="text-slate-500 text-sm text-center py-4">No bookmarks yet.</p>
+                  <p className="text-slate-500 text-sm text-center py-4">No saved courses yet.</p>
                 ) : (
                   <div className="flex flex-col gap-3">
                     {bookmarks.map((c: any) => (
-                      <div key={c.bookmark_id || c.id} className="flex items-center gap-3 group cursor-pointer">
+                      <Link key={c.id} href={`/course/${c.id}`} className="flex items-center gap-3 group">
                         {c.thumbnail ? (
                           <img src={c.thumbnail} alt="" className="w-14 h-10 rounded-lg object-cover flex-shrink-0" onError={e => { e.currentTarget.style.display = "none"; }}/>
                         ) : (
@@ -219,7 +206,7 @@ export default function DashboardPage() {
                           <p className="text-sm text-white font-medium leading-tight line-clamp-2 group-hover:text-blue-300 transition-colors">{c.title}</p>
                           {c.platform && <span className={`badge text-xs mt-0.5 platform-${c.platform}`}>{c.platform}</span>}
                         </div>
-                      </div>
+                      </Link>
                     ))}
                   </div>
                 )}

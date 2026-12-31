@@ -1,18 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useCallback, useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { API_BASE_URL, getAuthHeaders } from "@/lib/api";
+import { useRouter, useSearchParams } from "next/navigation";
+import Navbar from "../components/Navbar";
+import { API_BASE_URL, ApiError, api } from "@/lib/api";
+import { loginUrl, useAuth } from "@/lib/auth";
 import "./page.css";
-
-const MOCK_COURSES = [
-  { id:1, title:'Python for Data Science and Machine Learning Bootcamp', instructor:'Jose Portilla', platform:'udemy', rating:4.7, reviews:135000, price:14.99, difficulty:'Beginner', duration:25, match:96, thumbnail:'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=400&h=225&fit=crop', tags:['Python','Data Science','ML'], free:false },
-  { id:2, title:'Python for Everybody Specialization', instructor:'Charles Severance', platform:'coursera', rating:4.8, reviews:230000, price:0, difficulty:'Beginner', duration:32, match:93, thumbnail:'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=400&h=225&fit=crop', tags:['Python','Programming'], free:true },
-  { id:3, title:'Python Programming Full Course 2024', instructor:'freeCodeCamp', platform:'youtube', rating:4.9, reviews:89000, price:0, difficulty:'Beginner', duration:12, match:91, thumbnail:'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=400&h=225&fit=crop', tags:['Python','Free'], free:true },
-  { id:4, title:'Machine Learning A-Z: Hands-On Python & R', instructor:'Kirill Eremenko', platform:'udemy', rating:4.5, reviews:175000, price:12.99, difficulty:'Intermediate', duration:44, match:88, thumbnail:'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=400&h=225&fit=crop', tags:['ML','Python','AI'], free:false },
-  { id:5, title:'IBM Data Science Professional Certificate', instructor:'IBM', platform:'coursera', rating:4.6, reviews:97000, price:0, difficulty:'Beginner', duration:180, match:85, thumbnail:'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=225&fit=crop', tags:['Data Science','IBM'], free:true },
-];
 
 const platformColors: Record<string, string> = { youtube:'platform-youtube', coursera:'platform-coursera', udemy:'platform-udemy' };
 const platformNames: Record<string, string>  = { youtube:'YouTube', coursera:'Coursera', udemy:'Udemy' };
@@ -23,7 +17,7 @@ const modelDescriptions = {
   neural: 'Deep semantic understanding. Finds conceptually related courses even with different wording.',
 };
 
-export default function SearchPage() {
+function SearchPage() {
   const [query, setQuery] = useState("");
   const [currentModel, setCurrentModel] = useState("both");
   const [loading, setLoading] = useState(false);
@@ -35,23 +29,29 @@ export default function SearchPage() {
   const [difficulty, setDifficulty] = useState("all");
   const [rating, setRating] = useState("4");
   const [duration, setDuration] = useState("all");
-  const [language, setLanguage] = useState("en");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const router = useRouter();
+  const urlQuery = useSearchParams().get("q") || "";
+  const { user } = useAuth();
+  const userId = user?.id;
   const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
   const [searchPerformed, setSearchPerformed] = useState(false);
-  const [recentSearches, setRecentSearches] = useState<string[]>([
-    "I want to learn Python for data science",
-    "Complete React course for beginners",
-    "Cybersecurity fundamentals"
-  ]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
 
   const togglePlatform = (p: string) => {
     setPlatforms(prev => ({ ...prev, [p as keyof typeof prev]: !prev[p as keyof typeof prev] }));
   };
 
-  const handleSearch = async () => {
-    if (!query.trim()) return;
+  // The address holds the search, so Back, reload and shared links all work
+  const handleSearch = () => {
+    const next = query.trim();
+    if (!next) return;
+    if (next === urlQuery) runSearch(next);
+    else router.push(`/search?q=${encodeURIComponent(next)}`);
+  };
+
+  const runSearch = useCallback(async (query: string) => {
     setLoading(true);
     setSearchPerformed(true);
     setAllFetchedResults([]);
@@ -95,16 +95,22 @@ export default function SearchPage() {
 
       setAllFetchedResults(formattedResults);
       
-      if (!recentSearches.includes(query)) {
-        setRecentSearches(prev => [query, ...prev.slice(0, 4)]);
-      }
+      setRecentSearches(prev => [query, ...prev.filter(s => s !== query)].slice(0, 5));
     } catch (err) {
       console.error("Error fetching courses:", err);
       alert("Error fetching courses from the server. Make sure the backend is running.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentModel, platforms]);
+
+  useEffect(() => {
+    setQuery(urlQuery);
+    if (urlQuery) runSearch(urlQuery);
+    else { setSearchPerformed(false); setAllFetchedResults([]); }
+    // Changing a filter must not repeat the search by itself
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlQuery]);
 
   useEffect(() => {
     const filtered = allFetchedResults.filter((c: any) => {
@@ -144,57 +150,44 @@ export default function SearchPage() {
     setCurrentPage(1);
   }, [allFetchedResults, priceRange, difficulty, rating, duration, platforms]);
 
-  // Load the learner's saved bookmarks
+  // Load the learner's saved courses
   useEffect(() => {
-    if (!localStorage.getItem("cf_token")) return;
-    fetch(`${API_BASE_URL}/api/bookmarks`, { headers: getAuthHeaders() })
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => {
-        if (data) setBookmarks(new Set((data.bookmarks || []).map((b: any) => b.id)));
-      })
-      .catch(err => console.error("Error loading bookmarks:", err));
-  }, []);
+    if (!userId) { setBookmarks(new Set()); return; }
+    api("/api/bookmarks")
+      .then(data => setBookmarks(new Set(data.bookmarks.map((c: any) => c.id))))
+      .catch(err => console.error("Error loading saved courses:", err));
+  }, [userId]);
 
   const toggleBookmark = async (id: number) => {
-    if (!localStorage.getItem("cf_token")) {
-      router.push("/login");
+    if (!user) {
+      router.push(loginUrl(`/search?q=${encodeURIComponent(urlQuery)}`));
       return;
     }
-
     const isSaved = bookmarks.has(id);
     try {
-      const res = await fetch(
-        isSaved ? `${API_BASE_URL}/api/bookmarks/course/${id}` : `${API_BASE_URL}/api/bookmarks`,
-        {
-          method: isSaved ? "DELETE" : "POST",
-          headers: getAuthHeaders(),
-          ...(isSaved ? {} : { body: JSON.stringify({ course_id: id }) }),
-        }
-      );
-      if (res.status === 401) {
-        router.push("/login");
+      await api(isSaved ? `/api/bookmarks/course/${id}` : "/api/bookmarks",
+        isSaved ? { method: "DELETE" } : { method: "POST", body: { course_id: id } });
+    } catch (err) {
+      // Already in the wanted state, for example changed in another tab
+      if (!(err instanceof ApiError && err.status === (isSaved ? 404 : 409))) {
+        alert("Could not update the saved course. Please try again.");
         return;
       }
-      // 409: already saved. 404 on delete: already removed.
-      const alreadyDone = isSaved ? res.status === 404 : res.status === 409;
-      if (!res.ok && !alreadyDone) throw new Error(`Bookmark request failed: ${res.status}`);
-
-      setBookmarks(prev => {
-        const next = new Set(prev);
-        if (isSaved) next.delete(id);
-        else next.add(id);
-        return next;
-      });
-    } catch (err) {
-      console.error("Error updating bookmark:", err);
-      alert("Could not update the bookmark. Please try again.");
     }
+    setBookmarks(prev => {
+      const next = new Set(prev);
+      if (isSaved) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   const clearSearch = () => {
     setQuery("");
     setSearchPerformed(false);
     setResults([]);
+    setAllFetchedResults([]);
+    router.replace("/search");
   };
 
   const ITEMS_PER_PAGE = 10;
@@ -205,27 +198,7 @@ export default function SearchPage() {
     <div className="min-h-screen">
       <div className="aurora"></div>
 
-      <nav className="nav">
-        <div className="container flex items-center justify-between w-full max-w-7xl mx-auto">
-          <Link href="/" className="nav-logo gradient-text flex items-center gap-2">
-            <svg width="24" height="24" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14" fill="url(#ln1)"/><path d="M10 16l4 4 8-8" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><defs><linearGradient id="ln1" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop stopColor="#1d4ed8"/><stop offset="1" stopColor="#0ea5e9"/></linearGradient></defs></svg>
-            CourseFusion
-          </Link>
-          <div className="hidden md:flex items-center gap-1">
-            <Link href="/" className="nav-link">Home</Link>
-            <Link href="/search" className="nav-link active">Search</Link>
-            <Link href="/compare" className="nav-link">Compare</Link>
-            <Link href="/bookmarks" className="nav-link">Bookmarks</Link>
-            <Link href="/dashboard" className="nav-link">Dashboard</Link>
-          </div>
-          <div className="flex items-center gap-3">
-            <button className="btn-icon" title="Toggle theme">
-              <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" strokeLinecap="round"/></svg>
-            </button>
-            <Link href="/login" className="btn-ghost text-sm px-4 py-2">Sign In</Link>
-          </div>
-        </div>
-      </nav>
+      <Navbar />
 
       <main className="pt-24 pb-16 relative z-10">
         <div className="max-w-7xl mx-auto px-6">
@@ -236,8 +209,10 @@ export default function SearchPage() {
             <p className="text-slate-400 text-sm">Describe what you want to learn. Our AI searches across all platforms in seconds.</p>
           </div>
 
-          <div className="grid lg:grid-cols-[320px_1fr] gap-6 items-start">
-            <aside className="glass rounded-2xl border border-blue-500/15 overflow-hidden sticky top-24" style={{ animation: 'fadeUp 0.5s 0.1s ease both' }}>
+          <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] gap-6 items-start">
+            <button onClick={() => setShowFilters(open => !open)} aria-expanded={showFilters} aria-controls="search-filters"
+              className="btn-ghost justify-center py-3 lg:hidden">{showFilters ? "Hide filters" : "Show filters"}</button>
+            <aside id="search-filters" className={`${showFilters ? "" : "hidden"} lg:block glass rounded-2xl border border-blue-500/15 overflow-hidden lg:sticky lg:top-24`} style={{ animation: 'fadeUp 0.5s 0.1s ease both' }}>
               <div className="px-5 py-4 border-b border-blue-900/30 flex items-center justify-between">
                 <h2 className="text-white font-semibold text-sm flex items-center gap-2">
                   <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M3 6h18M6 12h12M10 18h4"/></svg>
@@ -249,7 +224,6 @@ export default function SearchPage() {
                   setDifficulty("all");
                   setRating("4");
                   setDuration("all");
-                  setLanguage("en");
                 }} className="text-blue-400 text-xs hover:text-blue-300 transition-colors font-medium">Reset All</button>
               </div>
 
@@ -379,19 +353,6 @@ export default function SearchPage() {
                     ))}
                   </div>
                 </div>
-
-                <div className="divider"></div>
-
-                <div>
-                  <h3 className="text-slate-300 text-xs font-semibold uppercase tracking-widest mb-3">Language</h3>
-                  <select value={language} onChange={(e) => setLanguage(e.target.value)} className="input-dark text-sm py-2">
-                    <option value="all">All Languages</option>
-                    <option value="en">English</option>
-                    <option value="es">Spanish</option>
-                    <option value="fr">French</option>
-                    <option value="de">German</option>
-                  </select>
-                </div>
               </div>
             </aside>
 
@@ -418,8 +379,8 @@ export default function SearchPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <button onClick={handleSearch} className="btn-primary flex-1 justify-center py-3 text-base" style={{ animation: 'searchPulse 3s ease-in-out infinite' }}>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button onClick={handleSearch} className="btn-primary basis-full sm:basis-0 flex-1 justify-center py-3 text-base" style={{ animation: 'searchPulse 3s ease-in-out infinite' }}>
                     <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="2"/><path d="m21 21-4.35-4.35" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
                     <span>Search with AI</span>
                   </button>
@@ -500,7 +461,7 @@ export default function SearchPage() {
                         ? `${results.length} Courses Found`
                         : `${results.length} of ${allFetchedResults.length} Courses`}
                     </h2>
-                    <p className="text-slate-400 text-sm">Query: "{query}" · Model: {currentModel === 'both' ? 'TF-IDF + Neural' : currentModel.toUpperCase()}{results.length < allFetchedResults.length ? ' · Filters applied' : ''}</p>
+                    <p className="text-slate-400 text-sm">Query: "{urlQuery}" · Model: {currentModel === 'both' ? 'TF-IDF + Neural' : currentModel.toUpperCase()}{results.length < allFetchedResults.length ? ' · Filters applied' : ''}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setViewMode("grid")} className={`btn-icon ${viewMode === 'grid' ? 'active' : ''}`} style={{ background: viewMode === 'grid' ? 'rgba(37,99,235,0.2)' : '' }}>
@@ -540,14 +501,14 @@ export default function SearchPage() {
                         {c.free && <span className="badge badge-green">Free</span>}
                       </div>
                       <div className="absolute top-2 right-2">
-                        <button onClick={() => toggleBookmark(c.id)} className={`btn-bookmark ${bookmarks.has(c.id) ? 'active' : ''}`}>
+                        <button onClick={() => toggleBookmark(c.id)} aria-label={bookmarks.has(c.id) ? "Remove from saved" : "Save course"} className={`btn-bookmark ${bookmarks.has(c.id) ? 'active' : ''}`}>
                           <svg width="14" height="14" fill={bookmarks.has(c.id) ? 'currentColor' : 'none'} viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-3.5L5 21V5z"/></svg>
                         </button>
                       </div>
                       <div className="absolute bottom-2 right-2 badge-blue badge font-mono text-xs">{c.match}% match</div>
                     </div>
                     <div className="p-4">
-                      <h3 className="text-white font-semibold text-sm leading-snug mb-2">{c.title}</h3>
+                      <h3 className="text-white font-semibold text-sm leading-snug mb-2"><Link href={`/course/${c.id}`} className="hover:text-blue-300">{c.title}</Link></h3>
                       <p className="text-slate-400 text-xs mb-3">by {c.instructor}</p>
                       <div className="flex items-center gap-2 mb-3">
                         <span className="stars text-sm">{'★'.repeat(Math.round(c.rating))}</span>
@@ -562,12 +523,7 @@ export default function SearchPage() {
                       <div className="flex items-center justify-between">
                         <span className="text-white font-bold">{c.free ? 'Free' : '$' + c.price}</span>
                         <div className="flex gap-2">
-                          <Link href={`/course-detail?id=${c.id}`} className="btn-ghost text-xs px-3 py-1.5">Details</Link>
-                          {c.url ? (
-                            <a href={c.url} target="_blank" rel="noopener noreferrer" className="btn-primary text-xs px-3 py-1.5 text-center"><span>Enroll</span></a>
-                          ) : (
-                            <button className="btn-primary text-xs px-3 py-1.5"><span>Enroll</span></button>
-                          )}
+                          <Link href={`/course/${c.id}`} className="btn-primary text-xs px-3 py-1.5"><span>View course</span></Link>
                         </div>
                       </div>
                     </div>
@@ -646,4 +602,8 @@ export default function SearchPage() {
       </main>
     </div>
   );
+}
+
+export default function SearchRoute() {
+  return <Suspense><SearchPage /></Suspense>;
 }

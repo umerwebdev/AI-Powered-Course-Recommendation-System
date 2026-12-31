@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { API_BASE_URL } from "../../lib/api";
+import { API_BASE_URL } from "@/lib/api";
+import { useAuth, useRedirectWhenSignedIn } from "@/lib/auth";
 
 function StrengthBar({ password }: { password: string }) {
   let score = 0;
@@ -31,7 +31,8 @@ function StrengthBar({ password }: { password: string }) {
 }
 
 export default function RegisterPage() {
-  const router = useRouter();
+  const { signIn } = useAuth();
+  useRedirectWhenSignedIn();
   const [username, setUsername]   = useState("");
   const [email, setEmail]         = useState("");
   const [password, setPassword]   = useState("");
@@ -74,9 +75,7 @@ export default function RegisterPage() {
       if (!res.ok) {
         setError(data.error || "Registration failed. Please try again.");
       } else {
-        localStorage.setItem("cf_token", data.access_token);
-        localStorage.setItem("cf_user", JSON.stringify(data.user));
-        router.push("/dashboard");
+        signIn(data.access_token, data.user);
       }
     } catch {
       setError("Cannot reach the server. Make sure the backend is running.");
@@ -217,14 +216,6 @@ export default function RegisterPage() {
             </div>
             {fieldErrors.confirm && <p className="text-xs text-red-400">{fieldErrors.confirm}</p>}
           </div>
-
-          {/* Terms notice */}
-          <p className="text-xs text-slate-500 leading-relaxed">
-            By creating an account you agree to our{" "}
-            <span className="text-blue-400 cursor-pointer hover:underline">Terms of Service</span>
-            {" "}and{" "}
-            <span className="text-blue-400 cursor-pointer hover:underline">Privacy Policy</span>.
-          </p>
 
           {/* Submit */}
           <button
