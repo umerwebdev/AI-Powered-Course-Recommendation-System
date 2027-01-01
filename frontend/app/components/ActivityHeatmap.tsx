@@ -149,7 +149,7 @@ export default function ActivityHeatmap({ username, onDataLoaded }: ActivityHeat
       </div>
 
       {/* Grid Container */}
-      <div ref={scroller} className="overflow-x-auto">
+      <div ref={scroller} className="overflow-x-auto" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(37,99,235,0.4) transparent" }}>
       <div className="min-w-max pb-2 select-none">
         {/* Month Labels Bar */}
         <div className="flex text-[10px] text-slate-400 mb-1.5 pl-6 relative h-4">

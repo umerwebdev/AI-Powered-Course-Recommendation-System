@@ -43,6 +43,7 @@ def remove_user(user):
     Follow.query.filter((Follow.follower_id == user.id) | (Follow.followed_id == user.id)).delete()
     Bookmark.query.filter_by(user_id=user.id).delete()
     db.session.delete(user)
+    db.session.flush()
 
 
 def create_demo():
@@ -52,7 +53,6 @@ def create_demo():
         raise ValueError(f'Someone else already uses the name "{USERNAME}" or {EMAIL}. Nothing was changed.')
     for user in old:
         remove_user(user)
-    db.session.flush()
 
     now = datetime.utcnow()
     user = User(username=USERNAME, email=EMAIL, display_name='Demo Learner',
