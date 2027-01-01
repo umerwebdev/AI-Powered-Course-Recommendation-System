@@ -3,94 +3,155 @@
 import { useState } from "react";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
+import { api, ApiError } from "@/lib/api";
+import { durationLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
 import "./page.css";
 
-const platformNames: Record<string, string> = { youtube: 'YouTube', coursera: 'Coursera', udemy: 'Udemy' };
-const platformColors: Record<string, string> = { youtube: 'platform-youtube', coursera: 'platform-coursera', udemy: 'platform-udemy' };
-const platformBarCls: Record<string, string> = { youtube: 'platform-bar-youtube', coursera: 'platform-bar-coursera', udemy: 'platform-bar-udemy' };
-
-const MOCK = {
-  youtube: [
-    { id: 101, title: 'Python Full Course for Beginners 2024', instructor: 'freeCodeCamp', rating: 4.9, reviews: 89000, price: 0, match: 94, duration: 12, thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=400&h=225&fit=crop', tags: ['Python', 'Free'] },
-    { id: 102, title: 'Machine Learning Full Course', instructor: 'Simplilearn', rating: 4.7, reviews: 52000, price: 0, match: 91, duration: 10, thumbnail: 'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=400&h=225&fit=crop', tags: ['ML', 'AI'] },
-  ],
-  coursera: [
-    { id: 201, title: 'IBM Data Science Professional Certificate', instructor: 'IBM', rating: 4.6, reviews: 97000, price: 49, match: 93, duration: 180, thumbnail: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=400&h=225&fit=crop', tags: ['Data Science', 'Certificate'] },
-    { id: 202, title: 'Machine Learning Specialization', instructor: 'Andrew Ng', rating: 4.9, reviews: 180000, price: 49, match: 96, duration: 90, thumbnail: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=400&h=225&fit=crop', tags: ['ML', 'AI'] },
-  ],
-  udemy: [
-    { id: 301, title: 'Python Bootcamp: Go from Zero to Hero', instructor: 'Jose Portilla', rating: 4.7, reviews: 135000, price: 14.99, match: 95, duration: 25, thumbnail: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=400&h=225&fit=crop', tags: ['Python', 'Bootcamp'] },
-    { id: 302, title: 'Machine Learning A-Z', instructor: 'Kirill Eremenko', rating: 4.5, reviews: 175000, price: 12.99, match: 91, duration: 44, thumbnail: 'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=400&h=225&fit=crop', tags: ['ML', 'Python'] },
-  ],
+const platformBarCls: Record<string, string> = {
+  youtube: "platform-bar-youtube",
+  coursera: "platform-bar-coursera",
+  udemy: "platform-bar-udemy",
 };
+
+interface ComparedCourse {
+  id: number;
+  title: string;
+  instructor: string;
+  rating: number;
+  reviews: number;
+  price: number;
+  match: number;
+  duration: number;
+  thumbnail: string;
+}
+
+interface CompareResults {
+  platformA: string;
+  platformB: string;
+  a: ComparedCourse[];
+  b: ComparedCourse[];
+  winner: string | null;
+  verdict: string;
+}
+
+function pickBetter(
+  a: number | undefined,
+  b: number | undefined,
+  prefer: "higher" | "lower" = "higher"
+): "a" | "b" | undefined {
+  if (a === undefined && b === undefined) return undefined;
+  if (a === undefined) return "b";
+  if (b === undefined) return "a";
+  if (a === b) return undefined;
+  return prefer === "higher" ? (a > b ? "a" : "b") : (a < b ? "a" : "b");
+}
+
+function effectivePrice(course: ComparedCourse | undefined, platform: string): number | undefined {
+  if (!course) return undefined;
+  return platform === "youtube" ? 0 : course.price;
+}
+
+function formatCost(course: ComparedCourse | undefined, platform: string): string {
+  const price = effectivePrice(course, platform);
+  if (price === undefined) return "—";
+  return priceLabel(price);
+}
+
+function formatDuration(course: ComparedCourse | undefined): string {
+  if (!course) return "—";
+  return durationLabel(course.duration) || "—";
+}
 
 export default function ComparePage() {
   const [query, setQuery] = useState("");
   const [platformA, setPlatformA] = useState("youtube");
   const [platformB, setPlatformB] = useState("coursera");
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<{ a: any[], b: any[], winner: string, verdict: string } | null>(null);
+  const [error, setError] = useState("");
+  const [results, setResults] = useState<CompareResults | null>(null);
 
   const handleCompare = async () => {
-    if (!query.trim()) return;
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
+      setError("Please enter a topic or learning goal to compare.");
+      return;
+    }
     if (platformA === platformB) {
-      alert("Please select two different platforms.");
+      setError("Please select two different platforms.");
       return;
     }
 
+    const selectedA = platformA;
+    const selectedB = platformB;
+
+    setError("");
     setLoading(true);
     setResults(null);
 
     try {
-      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5002';
-      const response = await fetch(`${apiBaseUrl}/api/compare`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
+      const data = await api("/api/compare", {
+        method: "POST",
+        body: {
+          query: trimmedQuery,
+          platform_a: selectedA,
+          platform_b: selectedB,
         },
-        body: JSON.stringify({
-          query: query,
-          platform_a: platformA,
-          platform_b: platformB,
-        }),
       });
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch comparison: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      
-      // Map courses to format numeric types robustly
-      const mapCourse = (c: any) => ({
-        ...c,
-        id: parseInt(c.id) || 0,
+      const mapCourse = (c: any): ComparedCourse => ({
+        id: parseInt(c.id, 10) || 0,
+        title: c.title || "Untitled course",
+        instructor: c.instructor || "Unknown instructor",
         price: parseFloat(c.price) || 0,
         rating: parseFloat(c.rating) || 0,
-        reviews: parseInt(c.reviews) || 0,
-        duration: parseInt(c.duration) || 0,
+        reviews: parseInt(c.reviews, 10) || 0,
+        match: parseFloat(c.match) || 0,
+        duration: parseFloat(c.duration) || 0,
+        thumbnail: c.thumbnail || "",
       });
 
-      // Normalize winner to match platformNames keys/values
-      const normWinner = (data.winner || '').toLowerCase();
-      let displayWinner = 'Tie';
-      if (normWinner === 'youtube') displayWinner = 'YouTube';
-      else if (normWinner === 'coursera') displayWinner = 'Coursera';
-      else if (normWinner === 'udemy') displayWinner = 'Udemy';
+      const listA: ComparedCourse[] = (data.platform_a?.results || []).map(mapCourse);
+      const listB: ComparedCourse[] = (data.platform_b?.results || []).map(mapCourse);
+
+      const hasAnyResults = listA.length > 0 || listB.length > 0;
+      const normWinner = (data.winner || "").toLowerCase();
+      let displayWinner: string | null = null;
+      if (hasAnyResults) {
+        if (listA.length > 0 && listB.length === 0) {
+          displayWinner = platformNames[selectedA] || selectedA;
+        } else if (listB.length > 0 && listA.length === 0) {
+          displayWinner = platformNames[selectedB] || selectedB;
+        } else if (normWinner in platformNames) {
+          displayWinner = platformNames[normWinner];
+        }
+      }
+
+      const verdict = hasAnyResults
+        ? data.verdict || "No verdict generated."
+        : "Neither platform returned matching courses for this topic. Try a broader search query.";
 
       setResults({
-        a: (data.platform_a?.results || []).map(mapCourse),
-        b: (data.platform_b?.results || []).map(mapCourse),
+        platformA: selectedA,
+        platformB: selectedB,
+        a: listA,
+        b: listB,
         winner: displayWinner,
-        verdict: data.verdict || 'No verdict generated.',
+        verdict,
       });
     } catch (err) {
       console.error("Error comparing courses:", err);
-      alert("Error fetching comparison results from the server. Make sure the backend is running.");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Error fetching comparison results from the server. Make sure the backend is running."
+      );
     } finally {
       setLoading(false);
     }
   };
+
+  const topA = results?.a[0];
+  const topB = results?.b[0];
 
   return (
     <div className="bg-grid min-h-screen">
@@ -105,7 +166,7 @@ export default function ComparePage() {
             <h1 className="font-display text-4xl font-bold text-white mb-3">
               <span className="gradient-text">{platformNames[platformA]} vs {platformNames[platformB]}</span> — Which Wins?
             </h1>
-            <p className="text-slate-400 max-w-xl mx-auto text-sm">Enter a topic and pick two platforms. We'll search both simultaneously and rank results side by side so you can make the smartest choice.</p>
+            <p className="text-slate-400 max-w-xl mx-auto text-sm">Enter a topic and pick two platforms. We&apos;ll search both simultaneously and rank results side by side so you can make the smartest choice.</p>
           </div>
 
           <div className="glass rounded-2xl p-6 border border-blue-500/15 mb-8" style={{ animation: 'fadeUp 0.5s 0.1s ease both' }}>
@@ -113,7 +174,10 @@ export default function ComparePage() {
               <label className="text-slate-300 text-xs font-semibold uppercase tracking-widest mb-2 block">Your Learning Goal</label>
               <textarea
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (error) setError("");
+                }}
                 className="search-input pr-14"
                 rows={2}
                 placeholder="e.g. I want to learn machine learning from scratch"
@@ -130,7 +194,11 @@ export default function ComparePage() {
                   {['youtube', 'coursera', 'udemy'].map(p => (
                     <button
                       key={p}
-                      onClick={() => setPlatformA(p)}
+                      type="button"
+                      onClick={() => {
+                        setPlatformA(p);
+                        if (error) setError("");
+                      }}
                       className={`platform-selector-btn ${platformA === p ? (p === 'youtube' ? 'active-left' : p === 'coursera' ? 'active-right' : 'active-left2') : ''}`}
                     >
                       <PlatformIcon platform={p} />
@@ -148,7 +216,11 @@ export default function ComparePage() {
                   {['youtube', 'coursera', 'udemy'].map(p => (
                     <button
                       key={p}
-                      onClick={() => setPlatformB(p)}
+                      type="button"
+                      onClick={() => {
+                        setPlatformB(p);
+                        if (error) setError("");
+                      }}
                       className={`platform-selector-btn ${platformB === p ? (p === 'youtube' ? 'active-left' : p === 'coursera' ? 'active-right' : 'active-left2') : ''}`}
                     >
                       <PlatformIcon platform={p} />
@@ -159,7 +231,18 @@ export default function ComparePage() {
               </div>
             </div>
 
-            <button onClick={handleCompare} className="btn-primary w-full justify-center py-4 text-base">
+            {error && (
+              <p role="alert" className="text-red-400 text-sm mb-4">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleCompare}
+              disabled={loading}
+              className="btn-primary w-full justify-center py-4 text-base disabled:opacity-60 disabled:cursor-not-allowed"
+            >
               <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
               <span>{loading ? "Comparing..." : "Compare Platforms Now"}</span>
             </button>
@@ -187,16 +270,16 @@ export default function ComparePage() {
               <div className="glass rounded-2xl p-5 border border-blue-500/15 mb-6">
                 <div className="grid grid-cols-3 gap-4 text-center">
                   <div>
-                    <p className="text-slate-400 text-xs mb-1">Platform A Results</p>
-                    <p className="text-white font-bold text-xl">{results.a.length} courses</p>
+                    <p className="text-slate-400 text-xs mb-1">{platformNames[results.platformA]} Results</p>
+                    <p className="text-white font-bold text-xl">{results.a.length} {results.a.length === 1 ? "course" : "courses"}</p>
                   </div>
                   <div className="border-x border-blue-900/40">
                     <p className="text-slate-400 text-xs mb-1">Recommended</p>
-                    <p className="text-yellow-400 font-bold text-xl">{results.winner}</p>
+                    <p className="text-yellow-400 font-bold text-xl">{results.winner ?? "No Match"}</p>
                   </div>
                   <div>
-                    <p className="text-slate-400 text-xs mb-1">Platform B Results</p>
-                    <p className="text-white font-bold text-xl">{results.b.length} courses</p>
+                    <p className="text-slate-400 text-xs mb-1">{platformNames[results.platformB]} Results</p>
+                    <p className="text-white font-bold text-xl">{results.b.length} {results.b.length === 1 ? "course" : "courses"}</p>
                   </div>
                 </div>
               </div>
@@ -206,38 +289,87 @@ export default function ComparePage() {
                 <div className="vs-badge hidden md:flex">VS</div>
 
                 <div className="p-3 space-y-4">
-                  <div className={`py-3 px-4 ${platformBarCls[platformA]} rounded-xl mb-1 text-sm font-bold text-white`}>{platformNames[platformA]} Results</div>
-                  {results.a.map((c, i) => (
-                    <CourseCompareCard key={c.id} course={c} platform={platformA} isWinner={i === 0 && results.winner === platformNames[platformA]} />
-                  ))}
+                  <div className={`py-3 px-4 ${platformBarCls[results.platformA]} rounded-xl mb-1 text-sm font-bold text-white`}>{platformNames[results.platformA]} Results</div>
+                  {results.a.length > 0 ? (
+                    results.a.map((c, i) => (
+                      <CourseCompareCard
+                        key={`${results.platformA}-${c.id}-${i}`}
+                        course={c}
+                        platform={results.platformA}
+                        isWinner={i === 0 && results.winner === platformNames[results.platformA]}
+                      />
+                    ))
+                  ) : (
+                    <div className="glass rounded-xl p-6 border border-blue-500/10 text-center text-slate-400 text-sm">
+                      No matching {platformNames[results.platformA]} courses found for this query.
+                    </div>
+                  )}
                 </div>
                 <div className="p-3 space-y-4">
-                  <div className={`py-3 px-4 ${platformBarCls[platformB]} rounded-xl mb-1 text-sm font-bold text-white`}>{platformNames[platformB]} Results</div>
-                  {results.b.map((c, i) => (
-                    <CourseCompareCard key={c.id} course={c} platform={platformB} isWinner={i === 0 && results.winner === platformNames[platformB]} />
-                  ))}
+                  <div className={`py-3 px-4 ${platformBarCls[results.platformB]} rounded-xl mb-1 text-sm font-bold text-white`}>{platformNames[results.platformB]} Results</div>
+                  {results.b.length > 0 ? (
+                    results.b.map((c, i) => (
+                      <CourseCompareCard
+                        key={`${results.platformB}-${c.id}-${i}`}
+                        course={c}
+                        platform={results.platformB}
+                        isWinner={i === 0 && results.winner === platformNames[results.platformB]}
+                      />
+                    ))
+                  ) : (
+                    <div className="glass rounded-xl p-6 border border-blue-500/10 text-center text-slate-400 text-sm">
+                      No matching {platformNames[results.platformB]} courses found for this query.
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div className="glass rounded-2xl border border-blue-500/15 mt-6 overflow-hidden">
-                <div className="px-6 py-4 border-b border-blue-900/30">
-                  <h3 className="text-white font-bold flex items-center gap-2">
-                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path stroke="#60a5fa" strokeWidth="2" strokeLinecap="round" d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 0 2 2v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z" /></svg>
-                    Head-to-Head Breakdown
-                  </h3>
+              {(topA || topB) && (
+                <div className="glass rounded-2xl border border-blue-500/15 mt-6 overflow-hidden">
+                  <div className="px-6 py-4 border-b border-blue-900/30">
+                    <h3 className="text-white font-bold flex items-center gap-2">
+                      <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path stroke="#60a5fa" strokeWidth="2" strokeLinecap="round" d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 0 2 2v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z" /></svg>
+                      Head-to-Head Breakdown
+                    </h3>
+                  </div>
+                  <div className="px-6 py-2">
+                    <AttrRow
+                      label="Top Match Score"
+                      a={topA ? `${topA.match}%` : "—"}
+                      b={topB ? `${topB.match}%` : "—"}
+                      better={pickBetter(topA?.match, topB?.match, "higher")}
+                    />
+                    <AttrRow
+                      label="Best Rating"
+                      a={topA ? `${topA.rating}★` : "—"}
+                      b={topB ? `${topB.rating}★` : "—"}
+                      better={pickBetter(topA?.rating, topB?.rating, "higher")}
+                    />
+                    <AttrRow
+                      label="Cost"
+                      a={formatCost(topA, results.platformA)}
+                      b={formatCost(topB, results.platformB)}
+                      better={pickBetter(
+                        effectivePrice(topA, results.platformA),
+                        effectivePrice(topB, results.platformB),
+                        "lower"
+                      )}
+                    />
+                    <AttrRow
+                      label="Duration"
+                      a={formatDuration(topA)}
+                      b={formatDuration(topB)}
+                    />
+                  </div>
                 </div>
-                <div className="px-6 py-2">
-                  <AttrRow label="Top Match Score" a={results.a[0]?.match + "%"} b={results.b[0]?.match + "%"} better={results.a[0]?.match >= results.b[0]?.match ? 'a' : 'b'} />
-                  <AttrRow label="Best Rating" a={results.a[0]?.rating + "★"} b={results.b[0]?.rating + "★"} better={results.a[0]?.rating >= results.b[0]?.rating ? 'a' : 'b'} />
-                  <AttrRow label="Cost" a={results.a[0]?.price === 0 ? "Free" : "$" + results.a[0]?.price} b={results.b[0]?.price === 0 ? "Free" : "$" + results.b[0]?.price} better={results.a[0]?.price <= results.b[0]?.price ? 'a' : 'b'} />
-                  <AttrRow label="Duration" a={results.a[0]?.duration + "h"} b={results.b[0]?.duration + "h"} />
-                </div>
-              </div>
+              )}
 
               <div className="glass rounded-2xl p-8 border border-yellow-500/20 mt-6 text-center relative overflow-hidden">
                 <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, rgba(251,191,36,0.06) 0%,transparent 70%)', pointerEvents: 'none' }}></div>
                 <p className="text-yellow-400 text-xs font-semibold uppercase tracking-widest mb-2">🏆 AI Verdict</p>
-                <h3 className="text-white text-xl font-bold mb-2">{results.winner} Wins</h3>
+                <h3 className="text-white text-xl font-bold mb-2">
+                  {results.winner ? `${results.winner} Wins` : "No Matching Courses Found"}
+                </h3>
                 <p className="text-slate-400 text-sm">{results.verdict}</p>
               </div>
             </div>
@@ -278,19 +410,22 @@ function PlatformIcon({ platform }: { platform: string }) {
   );
 }
 
-function CourseCompareCard({ course, platform, isWinner }: { course: any, platform: string, isWinner: boolean }) {
+function CourseCompareCard({ course, platform, isWinner }: { course: ComparedCourse, platform: string, isWinner: boolean }) {
   const isFree = course.price === 0 || platform === 'youtube';
-  return (
-    <div className={`course-card ${isWinner ? 'winner' : ''} relative`}>
+  const durationText = durationLabel(course.duration);
+  const content = (
+    <>
       {isWinner && <div className="winner-crown">👑</div>}
-      <img src={course.thumbnail} alt={course.title} className="w-full h-32 object-cover"/>
+      {course.thumbnail && (
+        <img src={course.thumbnail} alt={course.title} className="w-full h-32 object-cover"/>
+      )}
       <div className="p-4">
         <div className="flex items-center gap-2 mb-2">
-          <span className={`badge ${platformColors[platform]}`}>{platformNames[platform]}</span>
+          <span className={`badge ${platformColors[platform] || 'badge-blue'}`}>{platformNames[platform] || platform}</span>
           {isFree ? <span className="badge badge-green">Free</span> : <span className="badge badge-yellow">Paid</span>}
           <span className="badge badge-blue ml-auto">{course.match}% match</span>
         </div>
-        <h3 className="text-white font-semibold text-sm leading-snug mb-2">{course.title}</h3>
+        <h3 className="text-white font-semibold text-sm leading-snug mb-2 group-hover:text-blue-300 transition-colors">{course.title}</h3>
         <p className="text-slate-400 text-xs mb-2">by {course.instructor}</p>
         <div className="flex items-center gap-2 mb-2">
           <span className="stars text-sm">{'★'.repeat(Math.round(course.rating))}</span>
@@ -299,11 +434,21 @@ function CourseCompareCard({ course, platform, isWinner }: { course: any, platfo
         <div className="score-bar mb-3"><div className="score-bar-fill" style={{ width: `${course.match}%` }}></div></div>
         <div className="flex items-center justify-between">
           <span className="font-bold text-sm">{isFree ? <span className="text-green-400">Free</span> : <span className="text-white">${course.price}</span>}</span>
-          <span className="text-slate-400 text-xs">⏱ {course.duration}h</span>
+          {durationText && <span className="text-slate-400 text-xs">⏱ {durationText}</span>}
         </div>
       </div>
-    </div>
+    </>
   );
+
+  const className = `course-card block group ${isWinner ? 'winner' : ''} relative`;
+  if (course.id > 0) {
+    return (
+      <Link href={`/course/${course.id}`} className={className}>
+        {content}
+      </Link>
+    );
+  }
+  return <div className={className}>{content}</div>;
 }
 
 function AttrRow({ label, a, b, better }: { label: string, a: string, b: string, better?: 'a' | 'b' }) {
