@@ -49,6 +49,20 @@ def test_bookmarks_require_login_and_work(client, auth):
     assert client.get(f"/api/bookmarks/check/{course_id}", headers=headers).get_json()["bookmarked"] is True
 
 
+def test_invalid_bookmark_requests_leave_bookmarks_empty(client, auth):
+    _, headers = auth
+    for body in ([1], {}, {"course_id": True}, {"course_id": [1]},
+                 {"course_id": "1"}, {"course_id": 1.5}, {"course_id": 0},
+                 {"course_id": -1}, {"course_id": 2**63}):
+        res = client.post("/api/bookmarks", headers=headers, json=body)
+        assert res.status_code == 400, body
+        assert res.get_json()["error"]
+
+    res = client.post("/api/bookmarks", headers=headers, json={"course_id": 999999999})
+    assert res.status_code == 404
+    assert client.get("/api/bookmarks", headers=headers).get_json()["count"] == 0
+
+
 def test_challenge_submission(client, auth):
     _, headers = auth
     code = ("def twoSum(nums, target):\n    seen = {}\n    for i, n in enumerate(nums):\n"
