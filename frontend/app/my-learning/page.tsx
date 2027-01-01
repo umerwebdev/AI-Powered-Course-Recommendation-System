@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "../components/Navbar";
 import { api } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
-import { Course, CourseTest, Enrollment, durationLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
+import { Course, CourseTest, Enrollment, lengthLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
 
 type Item = Enrollment & { course: Course; test: CourseTest | null };
 
@@ -92,7 +92,7 @@ function MyLearning() {
                   </span>
                   <h2 className="text-white font-semibold leading-snug line-clamp-2">{course.title}</h2>
                   <p className="text-slate-400 text-xs mt-2">
-                    {[priceLabel(course.price), durationLabel(course.duration)].filter(Boolean).join(" · ")}
+                    {[priceLabel(course.price), lengthLabel(course)].filter(Boolean).join(" · ")}
                   </p>
                 </div>
               </Link>

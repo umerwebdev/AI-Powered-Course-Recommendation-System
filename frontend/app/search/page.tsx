@@ -7,7 +7,7 @@ import CourseMatch from "../components/CourseMatch";
 import Navbar from "../components/Navbar";
 import { ApiError, api } from "@/lib/api";
 import { loginUrl, useAuth } from "@/lib/auth";
-import { Course, durationLabel, platformColors, platformNames, popularity, priceLabel } from "@/lib/courses";
+import { Course, lengthLabel, platformColors, platformNames, popularity, priceLabel } from "@/lib/courses";
 import "./page.css";
 
 const modelDescriptions = {
@@ -22,6 +22,8 @@ const MAX_RESULTS = 200;
 interface SearchInfo {
   understood: { topic: string; level: string | null; max_price: number | null; max_hours: number | null };
   close_match: boolean;
+  /** Null when YouTube was not part of the search */
+  youtube: { status: "live" | "saved" | "failed"; added: number; rounds: number; max_rounds: number } | null;
   personal: boolean;
 }
 
@@ -34,6 +36,7 @@ function SearchPage() {
   const [info, setInfo] = useState<SearchInfo | null>(null);
   const [error, setError] = useState("");
   const [hidden, setHidden] = useState<Course | null>(null);
+  const [findingMore, setFindingMore] = useState(false);
   const latest = useRef(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [platforms, setPlatforms] = useState({ youtube: true, coursera: true, udemy: true });
@@ -60,6 +63,25 @@ function SearchPage() {
     if (!next) return;
     if (next === urlQuery) runSearch(next);
     else router.push(`/search?q=${encodeURIComponent(next)}`);
+  };
+
+  // Look deeper on YouTube and add what is found, without losing the current results
+  const findMore = async () => {
+    if (!info?.youtube) return;
+    const request = latest.current;
+    const active = Object.entries(platforms).filter(([, on]) => on).map(([name]) => name);
+    setFindingMore(true);
+    setError("");
+    try {
+      const data = await api("/api/search", { method: "POST", body: { query: urlQuery, model: currentModel, platforms: active, youtube_rounds: info.youtube.rounds + 1 } });
+      if (request !== latest.current) return;
+      setAllFetchedResults(data.results);
+      setInfo(data);
+    } catch {
+      if (request === latest.current) setError("More courses could not be loaded. Please try again.");
+    } finally {
+      setFindingMore(false);
+    }
   };
 
   const runSearch = useCallback(async (query: string) => {
@@ -463,6 +485,13 @@ function SearchPage() {
                       </div>
                     )}
                     <p className="text-slate-400 text-sm">Query: "{urlQuery}" · Model: {currentModel === 'both' ? 'TF-IDF + Neural' : currentModel.toUpperCase()}{results.length < allFetchedResults.length ? ' · Filters applied' : ''}</p>
+                    {info?.youtube && (
+                      <p className="text-slate-400 text-sm" role="status">
+                        {info.youtube.status === "failed" ? "YouTube could not be reached, so only saved videos are shown."
+                          : info.youtube.status === "live" ? `Searched YouTube just now and added ${info.youtube.added} new courses.`
+                          : "Includes YouTube courses saved from an earlier search."}
+                      </p>
+                    )}
                     {info?.personal && <p className="text-slate-400 text-sm">Ranked for you, using your <Link href="/goals" className="text-blue-400 hover:text-blue-300">goals</Link> and courses.</p>}
                   </div>
                   <div className="flex items-center gap-2">
@@ -514,7 +543,7 @@ function SearchPage() {
                       <div className="flex flex-wrap gap-1 mb-3">
                         {c.difficulty && <span className="badge badge-blue">{c.difficulty}</span>}
                         {c.subject && <span className="badge badge-purple">{c.subject}</span>}
-                        <span className="text-slate-400 text-xs flex items-center">{[durationLabel(c.duration), popularity(c)].filter(Boolean).join(" · ")}</span>
+                        <span className="text-slate-400 text-xs flex items-center">{[lengthLabel(c), popularity(c)].filter(Boolean).join(" · ")}</span>
                       </div>
                       <CourseMatch course={c} />
                       <div className="flex items-center justify-between">
@@ -529,6 +558,14 @@ function SearchPage() {
                 ))}
               </div>
               
+              {!loading && results.length > 0 && info?.youtube && (info.youtube.status === "failed" || info.youtube.rounds < info.youtube.max_rounds) && (
+                <div className="text-center mt-6">
+                  <button onClick={findMore} disabled={findingMore} className="btn-ghost px-6 py-3 disabled:opacity-50">
+                    {findingMore ? "Searching YouTube…" : info.youtube.status === "failed" ? "Try YouTube again" : "Find more on YouTube"}
+                  </button>
+                </div>
+              )}
+
               {/* Pagination Controls */}
               {totalPages > 1 && (
                 <div className="flex flex-wrap justify-center items-center gap-2 mt-8 bg-blue-900/10 p-4 rounded-xl border border-blue-500/10">

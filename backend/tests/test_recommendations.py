@@ -10,11 +10,6 @@ from app.services.ranking import Learner, read_goal
 from app.services.skills import SKILLS, skill_name
 
 
-@pytest.fixture(autouse=True)
-def no_live_youtube(monkeypatch):
-    monkeypatch.setattr("app.routes.main.live_fetch_youtube_courses", lambda *a, **k: [])
-
-
 def search(client, query, headers=None, **extra):
     res = client.post("/api/search", headers=headers, json={"query": query, **extra})
     assert res.status_code == 200

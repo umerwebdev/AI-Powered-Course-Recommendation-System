@@ -7,6 +7,8 @@ export interface Course {
   reviews?: number | null;
   /** YouTube views */
   views?: number | null;
+  /** Number of videos in a YouTube playlist */
+  videos?: number | null;
   price: number | null;
   difficulty?: string;
   duration?: number | null;
@@ -66,6 +68,14 @@ export function popularity(course: Course): string {
 export function durationLabel(hours?: number | null): string {
   if (!hours) return "";
   return hours < 1 ? `${Math.round(hours * 60)} min` : `${Number(hours.toFixed(1))} ${hours.toFixed(1) === "1.0" ? "hour" : "hours"}`;
+}
+
+/** How long a course is: hours, or the number of videos in a playlist. */
+export const lengthLabel = (course?: Course) =>
+  course?.videos ? `${course.videos} videos` : durationLabel(course?.duration);
+
+export function youtubePlaylistId(url?: string): string | null {
+  return url?.match(/^https?:\/\/(?:www\.)?youtube\.com\/playlist\?(?:.*&)?list=([\w-]+)/)?.[1] ?? null;
 }
 
 export function youtubeId(url?: string): string | null {

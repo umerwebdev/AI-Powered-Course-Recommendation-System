@@ -104,8 +104,7 @@ def find_skills(title, tags='', subject='', platform=''):
         return found[:4]
     found += [s for s, p in _PATTERNS.items() if s in allowed and s not in found and p.search(tag_text)]
     if not found:
-        found = [SUBJECTS.get(subject) or next(
-            (s for s, p in _PATTERNS.items() if p.search(subject)), 'programming')]
+        found = [SUBJECTS[subject]] if subject in SUBJECTS else [s for s, p in _PATTERNS.items() if p.search(subject)][:1]
     return found[:4]
 
 

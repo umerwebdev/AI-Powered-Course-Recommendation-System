@@ -73,12 +73,10 @@ class RecommendationEngine:
         return (cosine_similarity(self.neural_model.encode(texts), self.course_embeddings),
                 cosine_similarity(self.tfidf_vectorizer.transform(texts), self.tfidf_matrix))
 
-    def compare_texts(self, query, texts):
-        """Similarity of a query to texts outside the catalogue, such as live YouTube results."""
+    def encode(self, texts):
+        """The meaning of each text as a vector."""
         self._ensure_neural_model()
-        vectors = self.neural_model.encode([query, *texts])
-        words = self.tfidf_vectorizer.transform([query, *texts])
-        return cosine_similarity(vectors[:1], vectors[1:])[0], cosine_similarity(words[:1], words[1:])[0]
+        return self.neural_model.encode(texts)
 
     def tfidf_search(self, query, top_n=10):
         if self.df is None or self.df.empty or self.tfidf_matrix is None:

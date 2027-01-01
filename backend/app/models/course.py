@@ -43,7 +43,8 @@ class Course(db.Model):
             'tags': self.tags.split(', ') if self.tags else [],
             'description': self.description,
             'url': self.url,
-            'subject': self.subject
+            'subject': self.subject,
+            'videos': self.youtube.videos if self.youtube else None
         }
 
 class SearchHistory(db.Model):
