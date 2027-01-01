@@ -8,7 +8,7 @@ import YouTubePlayer from "../../components/YouTubePlayer";
 import { api, ApiError } from "@/lib/api";
 import { loginUrl, useAuth } from "@/lib/auth";
 import {
-  ChallengeLink, Course, CourseTest, Enrollment, difficultyColors, durationLabel, platformColors, platformNames, priceLabel, youtubeId,
+  ChallengeLink, Course, CourseTest, Enrollment, difficultyColors, lengthLabel, platformColors, platformNames, priceLabel, youtubeId, youtubePlaylistId,
 } from "@/lib/courses";
 
 interface CourseData {
@@ -133,12 +133,13 @@ export default function CoursePage() {
 
   const { course, similar, enrollment, bookmarked, skills, test, practice } = data;
   const platform = platformNames[course.platform] || course.platform;
-  const video = youtubeId(course.url);
+  const playlist = youtubePlaylistId(course.url);
+  const video = youtubeId(course.url) || playlist;
   const progress = draft ?? enrollment?.progress ?? 0;
   const facts = [
     ["Price", priceLabel(course.price)],
     ["Level", course.difficulty],
-    ["Length", durationLabel(course.duration)],
+    ["Length", lengthLabel(course)],
     ["Subject", course.subject],
   ].filter(([, value]) => value);
 
@@ -154,7 +155,7 @@ export default function CoursePage() {
           <div className="min-w-0">
             <div className="rounded-2xl overflow-hidden border border-blue-500/20 mb-6">
               {video && enrollment ? (
-                <YouTubePlayer videoId={video} title={course.title}
+                <YouTubePlayer videoId={video} isPlaylist={Boolean(playlist)} title={course.title}
                   startPercent={enrollment.progress} onProgress={onWatched} />
               ) : (
                 <img src={course.thumbnail} alt="" className="w-full aspect-video object-cover" />
@@ -237,7 +238,7 @@ export default function CoursePage() {
                     <span>Mark as finished</span>
                   </button>
                 )}
-                {video && <p className="text-slate-500 text-xs mt-3">Watching the video here updates your progress.</p>}
+                {video && <p className="text-slate-500 text-xs mt-3">{playlist ? "Watching the videos" : "Watching the video"} here updates your progress.</p>}
               </div>
             ) : (
               <button onClick={enroll} disabled={busy} className="btn-primary w-full justify-center py-3 mb-3">
@@ -273,7 +274,7 @@ export default function CoursePage() {
                     </span>
                     <h3 className="text-white text-sm font-semibold leading-snug line-clamp-2">{c.title}</h3>
                     <p className="text-slate-400 text-xs mt-2">
-                      {[priceLabel(c.price), durationLabel(c.duration)].filter(Boolean).join(" · ")}
+                      {[priceLabel(c.price), lengthLabel(c)].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                 </Link>

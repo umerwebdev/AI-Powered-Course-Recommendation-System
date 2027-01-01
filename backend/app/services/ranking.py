@@ -4,6 +4,7 @@ Every score is a weighted sum of parts between 0 and 1. Parts that are unknown
 are left out and the remaining weights are scaled to 100, so a learner is never
 marked down for something they have not told us.
 """
+import math
 import re
 from dataclasses import dataclass, field, replace
 
@@ -181,6 +182,12 @@ def score_course(course, relevance_score, goal, learner):
     return score, reasons[:3], breakdown
 
 
+def popularity(course):
+    """0 to 1 from Udemy reviews or YouTube views. Only used to order equal scores."""
+    most = {'udemy': 5, 'youtube': 7.5}.get(course.platform)  # powers of ten
+    return min(1.0, math.log10((course.reviews or 0) + 1) / most) if most else 0.5
+
+
 def within_limits(course, goal):
     """Limits typed in the search are strict. Courses with an unknown price or length stay in."""
     if goal.max_price is not None and course.known_price is not None and course.known_price > goal.max_price:
@@ -199,6 +206,7 @@ def rank(candidates, goal, learner, limit=200):
             continue
         score, reasons, breakdown = score_course(course, relevance_score, goal, learner)
         scored.append((score, relevance_score, course, reasons, breakdown))
-    scored.sort(key=lambda item: (-item[0], -item[1], item[2].id))
+    # Between equal scores, the course more people chose comes first
+    scored.sort(key=lambda item: (-round(item[0]), -popularity(item[2]), -item[0], item[2].id))
     return [{**course.to_dict(), 'match': round(score), 'reasons': reasons, 'breakdown': breakdown}
             for score, _, course, reasons, breakdown in scored[:limit]]

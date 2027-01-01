@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import CourseMatch from "./CourseMatch";
 import { api } from "@/lib/api";
-import { Course, durationLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
+import { Course, lengthLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
 
 /** Courses picked for the signed-in learner. */
 export default function Recommended({ limit = 3 }: { limit?: number }) {
@@ -65,7 +65,7 @@ export default function Recommended({ limit = 3 }: { limit?: number }) {
               <h3 className="text-white text-sm font-semibold leading-snug mb-1">
                 <Link href={`/course/${c.id}`} className="hover:text-blue-300">{c.title}</Link>
               </h3>
-              <p className="text-slate-400 text-xs mb-3">{[priceLabel(c.price), c.difficulty, durationLabel(c.duration)].filter(Boolean).join(" · ")}</p>
+              <p className="text-slate-400 text-xs mb-3">{[priceLabel(c.price), c.difficulty, lengthLabel(c)].filter(Boolean).join(" · ")}</p>
               <CourseMatch course={c} />
               <div className="mt-auto flex items-center justify-between">
                 <button onClick={() => dismiss(c)} className="text-slate-400 hover:text-white text-xs">Not for me</button>

@@ -10,7 +10,8 @@ from ..models.user import User
 from ..services.learner import load_learner
 from ..services.ranking import LEVELS, Goal, rank, relevance
 from ..services.skills import SKILLS, course_skills, skill_dicts, skill_name
-from .main import engine
+from ..services.youtube_service import all_scores
+from .main import engine, saved_videos
 
 recommendations_bp = Blueprint('recommendations', __name__)
 MAX_GOALS = 5
@@ -73,8 +74,7 @@ def recommend():
         return jsonify({'recommendations': [], 'has_goals': False}), 200
 
     topics = [skill_name(s) for s in skills]
-    neural, tfidf = engine.scores(topics)
-    ids = [int(i) for i in engine.df['id']]
+    ids, neural, tfidf = all_scores(engine, saved_videos, topics)
     courses = {c.id: c for c in Course.query.all() if c.id not in learner.enrolled}
 
     queues = []

@@ -10,7 +10,7 @@ CourseFusion helps learners find online courses by describing what they want to 
 
 - **Course search:** understands limits such as "free", "beginner" or "under 5 hours", and ranks by meaning (sentence embeddings) and keywords (TF-IDF).
 - **Personal recommendations:** based on each learner's goals, level, budget, tests passed and courses chosen. Every score shows its reasons and how it adds up, and "Not for me" hides a course.
-- **Live YouTube results:** fetched when the catalogue has few YouTube matches for a search.
+- **Live YouTube results:** every new topic is looked up on YouTube, for both videos and playlists. What is found is saved, so the next search is instant. **Find more on YouTube** looks deeper.
 - **Platform comparison:** the five best courses from two platforms for the same goal, with no winner when it is too close to call.
 - **Course pages:** full details, similar courses, and YouTube courses played on the page.
 - **My Learning:** enroll, track progress, and keep finished and saved courses in one place.
@@ -101,9 +101,12 @@ The first run installs the packages, downloads the search models and loads the c
 | --- | --- |
 | `./run.sh` | Starts the backend and frontend together |
 | `./run.sh reset-password [name]` | Sets a new password for an account, by username or email |
+| `./run.sh youtube [topic ...]` | Saves YouTube courses on about 120 popular topics, or on the topics you name |
 | `./run.sh demo` | Creates a demo account with sample activity, or resets it. Username `demo`, password `demo12345` |
 
-The demo password is public, so never create that account on a hosted site. Course images, YouTube videos and the code editor need an internet connection.
+The demo password is public, so never create that account on a hosted site. Course images, YouTube videos, the code editor and YouTube searches for new topics need an internet connection.
+
+YouTube is searched through its public website, without an API key. If YouTube changes its pages, new topics may stop working until the code is updated; saved courses keep working.
 
 To set up each part yourself instead, follow the steps below.
 

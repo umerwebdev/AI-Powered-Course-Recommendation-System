@@ -5,7 +5,7 @@ import Link from "next/link";
 import CourseMatch from "../components/CourseMatch";
 import Navbar from "../components/Navbar";
 import { api } from "@/lib/api";
-import { Course, durationLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
+import { Course, lengthLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
 import "./page.css";
 
 const platformBarCls: Record<string, string> = { youtube: 'platform-bar-youtube', coursera: 'platform-bar-coursera', udemy: 'platform-bar-udemy' };
@@ -230,7 +230,7 @@ function breakdown({ platform_a: a, platform_b: b }: Comparison) {
     { label: "Average match, top 5", a: a.avg_match === null ? "—" : `${a.avg_match} / 100`, b: b.avg_match === null ? "—" : `${b.avg_match} / 100`, better: better(a.avg_match ?? 0, b.avg_match ?? 0) },
     { label: "Free in the top 5", a: hasPrices(a) ? `${a.free}` : "Not known", b: hasPrices(b) ? `${b.free}` : "Not known", better: hasPrices(a) && hasPrices(b) ? better(a.free, b.free) : undefined },
     { label: "Best course: cost", a: top(a) ? priceLabel(top(a).price) : "—", b: top(b) ? priceLabel(top(b).price) : "—" },
-    { label: "Best course: length", a: durationLabel(top(a)?.duration) || "Not known", b: durationLabel(top(b)?.duration) || "Not known" },
+    { label: "Best course: length", a: lengthLabel(top(a)) || "Not known", b: lengthLabel(top(b)) || "Not known" },
   ];
 }
 
@@ -246,7 +246,7 @@ function CourseCompareCard({ course, isWinner }: { course: Course, isWinner: boo
         <CourseMatch course={course} />
         <div className="flex items-center justify-between text-sm">
           <span className={course.price === 0 ? "text-green-400 font-bold" : "text-white"}>{priceLabel(course.price)}</span>
-          <span className="text-slate-400 text-xs">{durationLabel(course.duration)}</span>
+          <span className="text-slate-400 text-xs">{lengthLabel(course)}</span>
         </div>
       </div>
     </div>

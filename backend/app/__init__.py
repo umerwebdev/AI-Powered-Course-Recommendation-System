@@ -45,6 +45,7 @@ def create_app():
         from .models.enrollment import Enrollment
         from .models.quiz_attempt import QuizAttempt
         from .models.learner import LearnerPreference, DismissedCourse
+        from .models.youtube import YouTubeDetails, YouTubeSearch
 
     # ── Register blueprints ───────────────────────────────────────────────
     from .routes.main      import main_bp

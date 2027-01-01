@@ -10,7 +10,7 @@ interface Player {
 
 declare global {
   interface Window {
-    YT?: { Player: new (el: HTMLElement, options: object) => Player; PlayerState: { ENDED: number } };
+    YT?: { Player: new (el: HTMLElement, options: object) => Player; PlayerState: { ENDED: number; PLAYING: number } };
     onYouTubeIframeAPIReady?: () => void;
   }
 }
@@ -28,7 +28,9 @@ function loadApi(): Promise<void> {
 }
 
 interface Props {
+  /** A video id, or a playlist id when isPlaylist is set */
   videoId: string;
+  isPlaylist?: boolean;
   title: string;
   /** Saved progress, used once to resume the video. */
   startPercent: number;
@@ -36,7 +38,7 @@ interface Props {
   onProgress: (percent: number) => void;
 }
 
-export default function YouTubePlayer({ videoId, title, startPercent, onProgress }: Props) {
+export default function YouTubePlayer({ videoId, isPlaylist = false, title, startPercent, onProgress }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const report = useRef(onProgress);
   const start = useRef(startPercent);
@@ -46,33 +48,44 @@ export default function YouTubePlayer({ videoId, title, startPercent, onProgress
     let player: Player | null = null;
     let timer: ReturnType<typeof setInterval> | undefined;
     let cancelled = false;
+    let resumed = false;
 
     loadApi().then(() => {
       if (cancelled || !holder.current) return;
       const el = document.createElement("div");
       holder.current.replaceChildren(el);
       player = new window.YT!.Player(el, {
-        videoId,
+        ...(isPlaylist ? {} : { videoId }),
         host: "https://www.youtube-nocookie.com",
         width: "100%",
         height: "100%",
-        playerVars: { rel: 0 },
+        playerVars: isPlaylist ? { rel: 0, listType: "playlist", list: videoId } : { rel: 0 },
         events: {
           onReady: (e: any) => {
             e.target.getIframe().title = title;
-            if (start.current > 0 && start.current < 100) {
+            if (start.current > 0 && start.current < 100 && !isPlaylist) {
               e.target.cueVideoById({ videoId, startSeconds: (e.target.getDuration() * start.current) / 100 });
             }
             timer = setInterval(() => {
               const length = e.target.getDuration();
               // 99 at most: only reaching the end finishes the course
-              if (length && e.target.getPlayerState() === 1) {
-                report.current(Math.min(99, Math.floor((e.target.getCurrentTime() / length) * 100)));
-              }
+              if (!length || e.target.getPlayerState() !== 1) return;
+              const watched = e.target.getCurrentTime() / length;
+              const videos = isPlaylist ? e.target.getPlaylist()?.length || 0 : 1;
+              // In a playlist each video is an equal part of the course
+              if (videos) report.current(Math.min(99, Math.floor(((isPlaylist ? e.target.getPlaylistIndex() : 0) + watched) / videos * 100)));
             }, 5000);
           },
           onStateChange: (e: any) => {
-            if (e.data === window.YT!.PlayerState.ENDED) report.current(100);
+            const list: string[] | null = isPlaylist ? e.target.getPlaylist() : null;
+            // Once they press play, go to the video they had reached
+            if (e.data === window.YT!.PlayerState.PLAYING && list?.length && !resumed) {
+              resumed = true;
+              const reached = Math.floor((start.current / 100) * list.length);
+              if (reached > 0 && start.current < 100) e.target.playVideoAt(reached);
+            }
+            const last = !isPlaylist || (list && e.target.getPlaylistIndex() === list.length - 1);
+            if (e.data === window.YT!.PlayerState.ENDED && last) report.current(100);
           },
         },
       });
@@ -83,7 +96,7 @@ export default function YouTubePlayer({ videoId, title, startPercent, onProgress
       clearInterval(timer);
       try { player?.destroy(); } catch {}
     };
-  }, [videoId, title]);
+  }, [videoId, isPlaylist, title]);
 
   return <div ref={holder} className="aspect-video w-full bg-black" />;
 }

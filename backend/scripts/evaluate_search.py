@@ -19,6 +19,7 @@ os.chdir(BACKEND)
 import pandas as pd
 
 from app.models.course import Course
+from app.models.youtube import YouTubeDetails  # noqa: F401 (completes the Course model)
 from app.services import ranking
 from app.services.recommendation import RecommendationEngine
 from app.services.skills import course_skills

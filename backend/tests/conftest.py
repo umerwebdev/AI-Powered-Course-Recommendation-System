@@ -27,6 +27,14 @@ def app(tmp_path_factory):
     return application
 
 
+@pytest.fixture(autouse=True)
+def no_internet(monkeypatch):
+    """Tests never ask YouTube. Those about YouTube replace this with their own answers."""
+    def offline(search, kind):
+        raise ConnectionError("no internet in tests")
+    monkeypatch.setattr("app.services.youtube_service.fetch", offline)
+
+
 @pytest.fixture()
 def client(app):
     return app.test_client()

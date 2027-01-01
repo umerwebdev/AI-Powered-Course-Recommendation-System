@@ -48,9 +48,9 @@ SEARCH_TOPICS = [
     {"query": "kotlin android app development full course", "subject": "Mobile Development", "tags": "Kotlin, Android, Mobile Apps"},
 ]
 
-def parse_duration_hours(length_str: str) -> float:
+def parse_duration_hours(length_str: str) -> float | None:
     if not length_str:
-        return 1.0
+        return None
     try:
         parts = [int(p) for p in length_str.split(":") if p.strip().isdigit()]
         if len(parts) == 3:
@@ -61,11 +61,11 @@ def parse_duration_hours(length_str: str) -> float:
             return round(parts[0] / 3600.0, 2)
     except Exception:
         pass
-    return 1.0
+    return None
 
-def parse_view_count(view_str: str) -> int:
+def parse_view_count(view_str: str) -> int | None:
     if not view_str:
-        return 5000
+        return None
     try:
         cleaned = view_str.lower().replace("views", "").replace(",", "").strip()
         if "m" in cleaned:
@@ -81,7 +81,7 @@ def parse_view_count(view_str: str) -> int:
             return int("".join(digits))
     except Exception:
         pass
-    return 5000
+    return None
 
 def get_text_from_node(node) -> str:
     if not node:
@@ -158,7 +158,7 @@ def fetch_all_youtube_courses(limit_per_topic=25, output_csv="ml/data/youtube_co
                 duration_hours = parse_duration_hours(duration_str)
 
                 # Filter out short clips / shorts (< 15 mins = 0.25 hrs)
-                if duration_hours < 0.25:
+                if duration_hours is None or duration_hours < 0.25:
                     continue
 
                 # Extract view count
