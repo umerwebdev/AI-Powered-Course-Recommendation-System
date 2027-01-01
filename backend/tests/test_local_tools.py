@@ -46,14 +46,15 @@ def test_demo_account_is_complete_and_repeatable(client, auth):
 
 
 def test_demo_never_replaces_a_real_account(client):
-    from scripts.demo_account import EMAIL, USERNAME, create_demo
+    from scripts.demo_account import EMAIL, USERNAME, create_demo, remove_user
     from app import db
     with client.application.app_context():
-        User.query.filter_by(username=USERNAME).delete()
+        for user in User.query.filter_by(username=USERNAME):
+            remove_user(user)
         db.session.add(User(username=USERNAME, email="someone@example.com", password_hash="x"))
         db.session.commit()
         with pytest.raises(ValueError):
             create_demo()
         assert User.query.filter_by(username=USERNAME).one().email == "someone@example.com"
-        User.query.filter_by(username=USERNAME).delete()
+        remove_user(User.query.filter_by(username=USERNAME).one())
         db.session.commit()

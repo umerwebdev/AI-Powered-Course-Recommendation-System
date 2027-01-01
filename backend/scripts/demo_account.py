@@ -38,15 +38,20 @@ SOLVED = [('fizz-buzz', 38), ('reverse-string', 35), ('two-sum', 29), ('valid-pa
           ('word-count', 13), ('group-totals', 12), ('binary-search', 4), ('climbing-stairs', 3), ('slugify', 1), ('paginate', 0)]
 
 
+def remove_user(user):
+    """Delete an account with everything that belongs to it."""
+    Follow.query.filter((Follow.follower_id == user.id) | (Follow.followed_id == user.id)).delete()
+    Bookmark.query.filter_by(user_id=user.id).delete()
+    db.session.delete(user)
+
+
 def create_demo():
     """Replaces only the account this script made. Returns the user."""
     old = User.query.filter((User.username == USERNAME) | (User.email == EMAIL)).all()
     if any(u.username != USERNAME or u.email != EMAIL for u in old):
         raise ValueError(f'Someone else already uses the name "{USERNAME}" or {EMAIL}. Nothing was changed.')
     for user in old:
-        Follow.query.filter((Follow.follower_id == user.id) | (Follow.followed_id == user.id)).delete()
-        Bookmark.query.filter_by(user_id=user.id).delete()
-        db.session.delete(user)
+        remove_user(user)
     db.session.flush()
 
     now = datetime.utcnow()
