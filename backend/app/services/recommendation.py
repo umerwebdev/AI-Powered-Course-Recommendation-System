@@ -14,6 +14,18 @@ try:
 except:
     nlp = None
 
+def search_texts(df):
+    """The text searched for each course.
+
+    Coursera's subjects and tags were guessed when the courses were collected and are
+    often wrong, so only its titles and descriptions are used.
+    """
+    guessed = df['platform'] == 'coursera'
+    topic = (df['subject'].fillna('') + ' ').mask(guessed, '')
+    tags = (' ' + df['tags'].fillna('')).mask(guessed, '')
+    return df['title'].fillna('') + ' ' + topic + df['description'].fillna('') + tags
+
+
 class RecommendationEngine:
     def __init__(self, data_path='ml/data/courses.csv'):
         self.data_path = data_path
@@ -27,8 +39,7 @@ class RecommendationEngine:
     def _load_data(self):
         if os.path.exists(self.data_path):
             self.df = pd.read_csv(self.data_path)
-            # Combine relevant fields for text search
-            self.df['search_text'] = self.df['title'].fillna("") + " " + self.df.get('subject', pd.Series([""]*len(self.df))).fillna("") + " " + self.df['description'].fillna("") + " " + self.df['tags'].fillna("")
+            self.df['search_text'] = search_texts(self.df)
             self._fit_tfidf()
         else:
             print(f"Data file not found at {self.data_path}")
@@ -55,6 +66,19 @@ class RecommendationEngine:
                     joblib.dump(self.course_embeddings, emb_cache_path)
                 except Exception:
                     pass
+
+    def scores(self, texts):
+        """Similarity of each text to every catalogue course: (neural, tfidf), one row per text."""
+        self._ensure_neural_model()
+        return (cosine_similarity(self.neural_model.encode(texts), self.course_embeddings),
+                cosine_similarity(self.tfidf_vectorizer.transform(texts), self.tfidf_matrix))
+
+    def compare_texts(self, query, texts):
+        """Similarity of a query to texts outside the catalogue, such as live YouTube results."""
+        self._ensure_neural_model()
+        vectors = self.neural_model.encode([query, *texts])
+        words = self.tfidf_vectorizer.transform([query, *texts])
+        return cosine_similarity(vectors[:1], vectors[1:])[0], cosine_similarity(words[:1], words[1:])[0]
 
     def tfidf_search(self, query, top_n=10):
         if self.df is None or self.df.empty or self.tfidf_matrix is None:
@@ -89,25 +113,6 @@ class RecommendationEngine:
             if int(self.df.iloc[idx]['id']) != course.id:
                 ids.append(int(self.df.iloc[idx]['id']))
         return ids
-
-    def neural_search(self, query, top_n=10):
-        if self.df is None or self.df.empty:
-            return []
-            
-        self._ensure_neural_model()
-        query_embedding = self.neural_model.encode([query])
-        
-        similarities = cosine_similarity(query_embedding, self.course_embeddings).flatten()
-        top_indices = similarities.argsort()[-top_n:][::-1]
-        
-        results = []
-        for idx in top_indices:
-            score = float(similarities[idx])
-            if score > 0.18:  # Filter out low-relevance semantic noise
-                item = self.df.iloc[idx].to_dict()
-                item['match'] = round(score * 100, 1)
-                results.append(item)
-        return results
 
 def sync_db_with_csv(data_path='ml/data/courses.csv'):
     if not os.path.exists(data_path):

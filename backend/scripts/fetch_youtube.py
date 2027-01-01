@@ -181,9 +181,6 @@ def fetch_all_youtube_courses(limit_per_topic=25, output_csv="ml/data/youtube_co
                 # Video URL
                 url = f"https://www.youtube.com/watch?v={vid}"
 
-                # Calculate realistic rating based on view count (4.7 - 4.9 for popular tutorials)
-                rating = 4.8 if views > 100_000 else 4.7
-
                 seen_ids.add(vid)
                 base_id += 1
 
@@ -192,7 +189,7 @@ def fetch_all_youtube_courses(limit_per_topic=25, output_csv="ml/data/youtube_co
                     "title": title.strip(),
                     "instructor": instructor.strip(),
                     "platform": "youtube",
-                    "rating": rating,
+                    "rating": 0.0,  # YouTube has no ratings
                     "reviews": views,
                     "price": 0.0,
                     "difficulty": determine_difficulty(title),

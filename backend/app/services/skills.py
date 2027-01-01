@@ -85,7 +85,7 @@ def skill_dicts(slugs):
 
 
 @lru_cache(maxsize=None)
-def find_skills(title, tags, subject, platform):
+def find_skills(title, tags='', subject='', platform=''):
     """Skill slugs for a course, main one first. Empty if its topic is unclear."""
     subject = (subject or '').lower()
     allowed = _ALLOWED.get(subject, SKILLS)

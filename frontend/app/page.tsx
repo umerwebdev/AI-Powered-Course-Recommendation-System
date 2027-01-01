@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import ContinueCard from "./components/ContinueCard";
 import Navbar from "./components/Navbar";
+import Recommended from "./components/Recommended";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -134,6 +135,7 @@ export default function Home() {
                 You have no courses in progress. <Link href="/search" className="text-blue-400 hover:text-blue-300">Find a course</Link> or <Link href="/challenges" className="text-blue-400 hover:text-blue-300">try a coding challenge</Link>.
               </p>
             )}
+            <div className="mt-8"><Recommended /></div>
           </section>
         )}
         {/* ───────── HERO SECTION ───────── */}
@@ -300,7 +302,7 @@ export default function Home() {
                 </div>
               </div>
               <h3 className="text-xl font-bold text-white mb-2">YouTube vs Coursera — Which is better for YOU?</h3>
-              <p className="text-slate-400 text-sm mb-6 max-w-lg mx-auto">Search the same topic across platforms and compare content quality, duration, cost, and reviews side-by-side in one click.</p>
+              <p className="text-slate-400 text-sm mb-6 max-w-lg mx-auto">Search the same topic across platforms and compare match, cost and length side by side.</p>
               <Link href="/compare" className="btn-primary px-8 py-3">
                 <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
                 <span>Open Platform Comparator</span>

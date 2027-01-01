@@ -1,18 +1,24 @@
 export interface Course {
   id: number;
   title: string;
-  instructor?: string;
+  instructor?: string | null;
   platform: string;
-  rating?: number;
-  reviews?: number;
-  price: number;
+  /** Udemy reviews. Unknown values are null and are never guessed. */
+  reviews?: number | null;
+  /** YouTube views */
+  views?: number | null;
+  price: number | null;
   difficulty?: string;
-  duration?: number;
+  duration?: number | null;
   thumbnail?: string;
   tags: string[];
   description?: string;
   url?: string;
   subject?: string;
+  /** Only on ranked courses */
+  match?: number;
+  reasons?: string[];
+  breakdown?: { label: string; points: number; max: number }[];
 }
 
 export interface Enrollment {
@@ -47,11 +53,19 @@ export const platformColors: Record<string, string> = {
   youtube: "platform-youtube", coursera: "platform-coursera", udemy: "platform-udemy",
 };
 
-export const priceLabel = (price?: number) => (price ? `$${price}` : "Free");
+/** Coursera is the only platform whose prices are unknown. */
+export const priceLabel = (price?: number | null) =>
+  price === 0 ? "Free" : price ? `$${price}` : "Price on Coursera";
 
-export function durationLabel(hours?: number): string {
+export function popularity(course: Course): string {
+  const short = (n: number) => n.toLocaleString("en", { notation: "compact" });
+  if (course.reviews) return `${short(course.reviews)} reviews`;
+  return course.views ? `${short(course.views)} views` : "";
+}
+
+export function durationLabel(hours?: number | null): string {
   if (!hours) return "";
-  return hours < 1 ? `${Math.round(hours * 60)} min` : `${Number(hours.toFixed(1))} hours`;
+  return hours < 1 ? `${Math.round(hours * 60)} min` : `${Number(hours.toFixed(1))} ${hours.toFixed(1) === "1.0" ? "hour" : "hours"}`;
 }
 
 export function youtubeId(url?: string): string | null {

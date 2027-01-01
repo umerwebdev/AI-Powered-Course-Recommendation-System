@@ -11,7 +11,7 @@ export interface DayActivity {
 interface ActivityResponse {
   username: string;
   total_solved: number;
-  total_solved_year: number;
+  total_activity_year: number;
   current_streak: number;
   longest_streak: number;
   activity: DayActivity[];
@@ -128,7 +128,7 @@ export default function ActivityHeatmap({ username, onDataLoaded }: ActivityHeat
         <div>
           <h2 className="text-white font-semibold text-sm">Activity — Last 12 Months</h2>
           <p className="text-slate-400 text-xs mt-0.5">
-            {data.total_solved_year} problem{data.total_solved_year === 1 ? "" : "s"} solved in the past year
+            {data.total_activity_year} {data.total_activity_year === 1 ? "achievement" : "achievements"} in the past year
           </p>
         </div>
         <div className="flex items-center gap-4 text-xs">
@@ -210,8 +210,8 @@ export default function ActivityHeatmap({ username, onDataLoaded }: ActivityHeat
           }}
         >
           {tooltip.count === 0
-            ? `No problems solved on ${tooltip.date}`
-            : `${tooltip.count} problem${tooltip.count > 1 ? "s" : ""} solved on ${tooltip.date}`}
+            ? `Nothing completed on ${tooltip.date}`
+            : `${tooltip.count} ${tooltip.count > 1 ? "achievements" : "achievement"} on ${tooltip.date}`}
         </div>
       )}
 

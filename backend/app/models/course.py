@@ -17,17 +17,28 @@ class Course(db.Model):
     url = db.Column(db.String(500))
     subject = db.Column(db.String(200))
 
+    # Some stored values were generated when the courses were collected, not taken from the
+    # platform: every rating, and Coursera's price, length and review count. They are not used.
+    @property
+    def known_price(self):
+        return None if self.platform == 'coursera' else self.price
+
+    @property
+    def known_duration(self):
+        return None if self.platform == 'coursera' else (self.duration or None)
+
     def to_dict(self):
+        generic = self.instructor in ('Udemy Instructor', 'Coursera Partner University', 'YouTube Instructor')
         return {
             'id': self.id,
             'title': self.title,
-            'instructor': self.instructor,
+            'instructor': None if generic else self.instructor,
             'platform': self.platform,
-            'rating': self.rating,
-            'reviews': self.reviews,
-            'price': self.price,
+            'reviews': self.reviews if self.platform == 'udemy' else None,
+            'views': self.reviews if self.platform == 'youtube' else None,
+            'price': self.known_price,
             'difficulty': self.difficulty,
-            'duration': self.duration,
+            'duration': self.known_duration,
             'thumbnail': self.thumbnail,
             'tags': self.tags.split(', ') if self.tags else [],
             'description': self.description,

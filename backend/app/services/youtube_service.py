@@ -5,6 +5,7 @@ Ensures users can search for ANY topic (WordPress, Figma, Blender, Unity, Rust, 
 and always receive real, top-ranking YouTube courses.
 """
 
+import hashlib
 import re
 import scrapetube
 from ..models.course import Course, db
@@ -24,9 +25,9 @@ def parse_duration_hours(length_str: str) -> float:
         pass
     return 1.0
 
-def parse_view_count(view_str: str) -> int:
+def parse_view_count(view_str: str) -> int | None:
     if not view_str:
-        return 10000
+        return None
     try:
         cleaned = view_str.lower().replace("views", "").replace(",", "").strip()
         if "m" in cleaned:
@@ -42,7 +43,7 @@ def parse_view_count(view_str: str) -> int:
             return int("".join(digits))
     except Exception:
         pass
-    return 10000
+    return None
 
 def get_text_from_node(node) -> str:
     if not node:
@@ -58,7 +59,7 @@ def get_text_from_node(node) -> str:
 
 def live_fetch_youtube_courses(query: str, limit: int = 10):
     """
-    Fetches real YouTube video courses matching the query and caches them into DB.
+    Finds YouTube courses for a topic and stores new ones. Returns Course rows.
     """
     search_q = f"{query} full course tutorial"
     results = []
@@ -88,64 +89,35 @@ def live_fetch_youtube_courses(query: str, limit: int = 10):
             view_str = get_text_from_node(v.get("viewCountText")) or get_text_from_node(v.get("shortViewCountText"))
             views = parse_view_count(view_str)
 
-            # Generate stable hash-based positive integer ID
-            course_id = 2000000 + abs(hash(f"yt_{vid}")) % 9000000
-            thumbnail_url = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
             video_url = f"https://www.youtube.com/watch?v={vid}"
-
-            course_dict = {
-                "id": course_id,
-                "title": title.strip(),
-                "instructor": instructor.strip(),
-                "platform": "youtube",
-                "rating": 4.8 if views > 50000 else 4.7,
-                "reviews": views,
-                "price": 0.0,
-                "difficulty": "All Levels",
-                "duration": duration_hours,
-                "tags": f"{query}, YouTube, Free Course",
-                "description": f"Complete {query} course by {instructor}. High quality tutorial with hands-on practice.",
-                "url": video_url,
-                "subject": query.title(),
-                "thumbnail": thumbnail_url,
-                "match": 88.0,
-                "engine": "YouTube Live"
-            }
-
-            results.append(course_dict)
-
-            # Auto-cache into SQLite database if not already present
-            try:
-                exists = Course.query.filter_by(url=video_url).first()
-                if not exists:
-                    new_course = Course(
-                        id=course_id,
-                        title=course_dict["title"],
-                        instructor=course_dict["instructor"],
-                        platform="youtube",
-                        rating=course_dict["rating"],
-                        reviews=course_dict["reviews"],
-                        price=0.0,
-                        difficulty="All Levels",
-                        duration=duration_hours,
-                        thumbnail=thumbnail_url,
-                        tags=course_dict["tags"],
-                        description=course_dict["description"],
-                        url=video_url,
-                        subject=query.title()
-                    )
-                    db.session.add(new_course)
-                    db.session.commit()
-                else:
-                    # Return the stored id so bookmarks point at the saved course
-                    course_dict["id"] = exists.id
-            except Exception:
-                db.session.rollback()
+            course = Course.query.filter_by(url=video_url).first()
+            if not course:
+                # An id that is the same every time for the same video
+                course_id = 2_000_000 + int(hashlib.sha256(vid.encode()).hexdigest(), 16) % 1_000_000_000
+                course = Course(
+                    id=course_id,
+                    title=title.strip()[:200],
+                    instructor=instructor.strip()[:100],
+                    platform="youtube",
+                    reviews=views,  # view count
+                    price=0.0,
+                    difficulty="All Levels",
+                    duration=duration_hours,
+                    thumbnail=f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                    tags=f"{query}, YouTube, Free Course"[:500],
+                    description=f"A free YouTube course by {instructor.strip()}.",
+                    url=video_url,
+                    subject=query.title()[:200],
+                )
+                db.session.add(course)
+                db.session.commit()
+            results.append(course)
 
             if len(results) >= limit:
                 break
 
     except Exception as e:
+        db.session.rollback()
         print(f"Live YouTube search error for query '{query}': {e}")
 
     return results
