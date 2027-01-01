@@ -90,7 +90,8 @@ class RecommendationEngine:
                 ids.append(int(self.df.iloc[idx]['id']))
         return ids
 
-    def neural_search(self, query, top_n=10):
+    def neural_search(self, query, top_n=10, platform=None):
+        """Closest courses by meaning. With a platform, only its courses are ranked."""
         if self.df is None or self.df.empty:
             return []
             
@@ -98,7 +99,10 @@ class RecommendationEngine:
         query_embedding = self.neural_model.encode([query])
         
         similarities = cosine_similarity(query_embedding, self.course_embeddings).flatten()
-        top_indices = similarities.argsort()[-top_n:][::-1]
+        ranked = similarities.argsort()[::-1]
+        if platform:
+            ranked = ranked[(self.df['platform'] == platform).to_numpy()[ranked]]
+        top_indices = ranked[:top_n]
         
         results = []
         for idx in top_indices:

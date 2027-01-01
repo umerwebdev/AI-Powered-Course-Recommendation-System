@@ -107,11 +107,10 @@ def compare():
     if not query or not platform_a or not platform_b:
         return jsonify({'error': 'Missing query or platforms'}), 400
         
-    # Get results for both platforms using neural (most accurate)
-    all_results = engine.neural_search(query, top_n=20)
-    
-    results_a = [r for r in all_results if r['platform'] == platform_a]
-    results_b = [r for r in all_results if r['platform'] == platform_b]
+    # Search each platform separately using neural (most accurate). A shared top 20
+    # would be filled by Udemy, which has most of the catalogue.
+    results_a = engine.neural_search(query, top_n=10, platform=platform_a)
+    results_b = engine.neural_search(query, top_n=10, platform=platform_b)
     
     # Calculate summary
     avg_match_a = sum([r['match'] for r in results_a]) / len(results_a) if results_a else 0
