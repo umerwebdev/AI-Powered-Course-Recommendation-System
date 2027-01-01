@@ -2,7 +2,7 @@
   <img src=".github/assets/banner.png" alt="CourseFusion: AI-Powered Course Recommendation System" width="100%">
 </p>
 
-# CourseFusion
+# CourseFusions
 
 CourseFusion helps learners find online courses by describing what they want to learn in plain English. It searches one catalogue of Udemy, Coursera and YouTube courses, ranks the matches, and lets learners practise with coding challenges.
 
