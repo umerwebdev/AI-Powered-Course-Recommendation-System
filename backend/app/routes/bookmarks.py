@@ -29,14 +29,17 @@ def get_bookmarks():
 @jwt_required()
 def add_bookmark():
     """Add a course to the logged-in user's bookmarks."""
-    user_id   = int(get_jwt_identity())
-    body      = request.get_json(silent=True) or {}
-    course_id = body.get('course_id')
-
-    if not course_id:
+    user_id = int(get_jwt_identity())
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or 'course_id' not in body:
         return jsonify({'error': 'course_id is required'}), 400
 
-    course = Course.query.get(course_id)
+    course_id = body['course_id']
+    # SQLite integer keys are signed 64-bit values. Exclude booleans too.
+    if type(course_id) is not int or not 0 < course_id < 2**63:
+        return jsonify({'error': 'course_id must be a positive integer'}), 400
+
+    course = db.session.get(Course, course_id)
     if not course:
         return jsonify({'error': 'Course not found'}), 404
 
