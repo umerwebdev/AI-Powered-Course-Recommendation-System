@@ -12,6 +12,8 @@ interface Test {
   kind: "quiz" | "code";
   skill: { slug: string; name: string };
   passed: boolean;
+  /** Set when the challenges must be solved in one language */
+  language?: "python" | "javascript" | null;
   questions?: { id: number; question: string; options: string[] }[];
   pass_mark?: number;
   best_score?: number | null;
@@ -97,10 +99,10 @@ export default function CourseTestPage() {
 
             {test.kind === "code" && (
               <>
-                <p className="text-slate-300 mb-5">Solve both challenges in Python or JavaScript to pass.</p>
+                <p className="text-slate-300 mb-5">Solve both challenges in {test.language === "python" ? "Python" : test.language === "javascript" ? "JavaScript" : "Python or JavaScript"} to pass.</p>
                 <div className="space-y-3">
                   {test.challenges!.map(c => (
-                    <Link key={c.slug} href={`/challenges/${c.slug}?course=${id}`}
+                    <Link key={c.slug} href={`/challenges/${c.slug}?course=${id}${test.language ? `&language=${test.language}` : ""}`}
                       className="glass glass-hover rounded-2xl p-5 flex items-center justify-between gap-4 border border-blue-500/15">
                       <span>
                         <span className="text-white font-semibold block">{c.title}</span>

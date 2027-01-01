@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { API_BASE_URL } from "../../lib/api";
 
 export interface DayActivity {
@@ -73,14 +73,19 @@ export default function ActivityHeatmap({ username, onDataLoaded }: ActivityHeat
     };
   }, [username]);
 
-  // Group 364 days into 52 columns of 7 days
+  // On narrow screens show the newest weeks first
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, [data]);
+
+  // Group the days into weeks that start on Sunday, so each row is one weekday
   const weeks = useMemo(() => {
     if (!data?.activity || data.activity.length === 0) return [];
-    const cols: DayActivity[][] = [];
-    const total = data.activity.length;
-    for (let i = 0; i < total; i += 7) {
-      cols.push(data.activity.slice(i, i + 7));
-    }
+    const before = new Date(data.activity[0].date).getUTCDay();
+    const days: (DayActivity | null)[] = [...Array(before).fill(null), ...data.activity];
+    const cols: (DayActivity | null)[][] = [];
+    for (let i = 0; i < days.length; i += 7) cols.push(days.slice(i, i + 7));
     return cols;
   }, [data]);
 
@@ -91,11 +96,11 @@ export default function ActivityHeatmap({ username, onDataLoaded }: ActivityHeat
     let lastMonth = -1;
 
     weeks.forEach((week, wi) => {
-      const firstDay = week[0];
+      const firstDay = week.find(Boolean);
       if (firstDay) {
-        const m = new Date(firstDay.date).getMonth();
-        if (m !== lastMonth && wi < 50) {
-          const monthName = new Date(firstDay.date).toLocaleString("en-US", { month: "short" });
+        const m = new Date(firstDay.date).getUTCMonth();
+        if (m !== lastMonth && wi < 51) {
+          const monthName = new Date(firstDay.date).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
           labels.push({ text: monthName, colIndex: wi });
           lastMonth = m;
         }
@@ -122,7 +127,7 @@ export default function ActivityHeatmap({ username, onDataLoaded }: ActivityHeat
   }
 
   return (
-    <div className="glass rounded-2xl p-6 border border-blue-500/15 relative overflow-x-auto">
+    <div className="glass rounded-2xl p-6 border border-blue-500/15 relative">
       {/* Header Info */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
@@ -144,6 +149,7 @@ export default function ActivityHeatmap({ username, onDataLoaded }: ActivityHeat
       </div>
 
       {/* Grid Container */}
+      <div ref={scroller} className="overflow-x-auto" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(37,99,235,0.4) transparent" }}>
       <div className="min-w-max pb-2 select-none">
         {/* Month Labels Bar */}
         <div className="flex text-[10px] text-slate-400 mb-1.5 pl-6 relative h-4">
@@ -173,7 +179,7 @@ export default function ActivityHeatmap({ username, onDataLoaded }: ActivityHeat
           {/* 52 Week Columns */}
           {weeks.map((week, wi) => (
             <div key={wi} className="flex flex-col gap-[3px]">
-              {week.map((day, di) => (
+              {week.map((day, di) => day === null ? <div key={di} className="w-[12px] h-[12px]" /> : (
                 <div
                   key={di}
                   className="w-[12px] h-[12px] rounded-[2px] transition-transform duration-150 hover:scale-125 cursor-pointer border border-transparent hover:border-white/40"
@@ -195,6 +201,8 @@ export default function ActivityHeatmap({ username, onDataLoaded }: ActivityHeat
             </div>
           ))}
         </div>
+      </div>
+
       </div>
 
       {/* Tooltip Overlay */}

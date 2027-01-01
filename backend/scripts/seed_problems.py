@@ -569,8 +569,8 @@ for _problem in PROBLEMS:
         for _case in _problem["test_cases"]:
             _case["any_order"] = True
 
-def seed():
-    app = create_app()
+def seed(app=None):
+    app = app or create_app()
     with app.app_context():
         db.create_all()
         added = 0

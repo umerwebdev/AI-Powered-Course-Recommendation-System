@@ -15,6 +15,22 @@ auth_bp = Blueprint('auth', __name__)
 USERNAME_RE = re.compile(r'^[a-zA-Z0-9_]{3,20}$')
 EMAIL_RE    = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
 
+def password_problem(password):
+    """Why a new password is not allowed, or None."""
+    if len(password) < 8:
+        return 'Password must be at least 8 characters'
+    if not re.search(r'[0-9]', password):
+        return 'Password must contain at least one number'
+    return None
+
+
+def find_user(identifier):
+    """Find an account by email or username."""
+    if '@' in identifier:
+        return User.query.filter_by(email=identifier.lower()).first()
+    return User.query.filter_by(username=identifier).first()
+
+
 def _user_response(user: User) -> dict:
     """Build the JSON payload returned after login / register."""
     token = create_access_token(identity=str(user.id))
@@ -37,10 +53,8 @@ def register():
         return jsonify({'error': 'Username must be 3-20 characters (letters, numbers, underscores only)'}), 400
     if not EMAIL_RE.match(email):
         return jsonify({'error': 'Please enter a valid email address'}), 400
-    if len(password) < 8:
-        return jsonify({'error': 'Password must be at least 8 characters'}), 400
-    if not re.search(r'[0-9]', password):
-        return jsonify({'error': 'Password must contain at least one number'}), 400
+    if problem := password_problem(password):
+        return jsonify({'error': problem}), 400
 
     # --- uniqueness check ---
     if User.query.filter_by(username=username).first():
@@ -80,16 +94,12 @@ def login():
     if not identifier or not password:
         return jsonify({'error': 'Please provide your username/email and password'}), 400
 
-    attempt = (identifier.lower(), request.remote_addr)
+    user = find_user(identifier)
+    # A new password starts a new count, so resetting it ends the pause
+    attempt = (identifier.lower(), request.remote_addr, user.password_hash if user else None)
     failures = _recent_failures(attempt)
     if len(failures) >= MAX_FAILURES:
         return jsonify({'error': 'Too many failed attempts. Please try again in 15 minutes.'}), 429
-
-    # Find by email or username
-    if '@' in identifier:
-        user = User.query.filter_by(email=identifier.lower()).first()
-    else:
-        user = User.query.filter_by(username=identifier).first()
 
     if not user or not bcrypt.check_password_hash(user.password_hash, password):
         _failures[attempt] = failures + [time.monotonic()]

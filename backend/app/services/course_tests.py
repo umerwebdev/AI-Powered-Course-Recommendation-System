@@ -4,9 +4,9 @@ import math
 import os
 import random
 
-from ..models.problem import Problem, SolvedProblem
+from ..models.problem import Problem, SolvedProblem, Submission
 from ..models.quiz_attempt import QuizAttempt
-from .skills import code_test_slugs, course_skills, skill_name
+from .skills import TEST_LANGUAGE, code_test_slugs, course_skills, skill_name
 
 PASS_SHARE = 0.75
 
@@ -37,11 +37,23 @@ class LearnerResults:
     """What a learner has passed, loaded once so that many courses can be checked."""
 
     def __init__(self, user_id):
-        self.solved, self.passed_skills = set(), set()
+        self.solved, self.solved_in, self.passed_skills = set(), set(), set()
         if user_id:
-            self.solved = {slug for (slug,) in Problem.query.join(SolvedProblem)
-                           .filter(SolvedProblem.user_id == user_id).with_entities(Problem.slug)}
+            solves = Problem.query.join(SolvedProblem).filter(SolvedProblem.user_id == user_id)
+            accepted = Problem.query.join(Submission).filter(Submission.user_id == user_id, Submission.status == 'Accepted')
+            # A solve keeps only its latest language, so earlier ones come from the submissions
+            self.solved_in = {tuple(row) for row in solves.with_entities(Problem.slug, SolvedProblem.language)}
+            self.solved_in |= {tuple(row) for row in accepted.with_entities(Problem.slug, Submission.language)}
+            self.solved = {slug for slug, _ in self.solved_in}
             self.passed_skills = {a.skill for a in QuizAttempt.query.filter_by(user_id=user_id, passed=True)}
+
+    def solved_for(self, skill, slug):
+        """Whether a challenge counts towards a skill: a JavaScript test needs JavaScript."""
+        language = TEST_LANGUAGE.get(skill)
+        return (slug, language) in self.solved_in if language else slug in self.solved
+
+    def passed_code_test(self, skill, slugs):
+        return all(self.solved_for(skill, slug) for slug in slugs)
 
 
 def course_test(course, results):
@@ -53,5 +65,6 @@ def course_test(course, results):
     test = {'skill': {'slug': skill, 'name': skill_name(skill)}}
     slugs = code_test_slugs(skill, course.difficulty)
     if slugs:
-        return {**test, 'kind': 'code', 'challenges': slugs, 'passed': results.solved.issuperset(slugs)}
+        return {**test, 'kind': 'code', 'challenges': slugs, 'language': TEST_LANGUAGE.get(skill),
+                'passed': results.passed_code_test(skill, slugs)}
     return {**test, 'kind': 'quiz', 'passed': skill in results.passed_skills}

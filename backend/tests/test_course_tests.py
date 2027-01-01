@@ -66,6 +66,28 @@ def test_code_test_uses_challenges(client, auth):
     assert test["passed"] is True and all(c["solved"] for c in test["challenges"])
 
 
+def test_language_tests_need_their_language(client, auth):
+    from app.services.skills import find_skills
+    from tests.test_challenges import JAVASCRIPT, PYTHON
+    name, headers = auth
+    assert find_skills("Data Structures Easy to Advanced from a Google Engineer", "DSA")[0] == "algorithms"
+
+    def passed():
+        skills = client.get(f"/api/profile/{name}").get_json()["user"]["skills"]
+        return {s["slug"] for s in skills if s["status"] == "Test passed"}
+
+    def solve(solutions, language):
+        for slug in ("slugify", "word-count"):
+            assert client.post(f"/api/problems/{slug}/submit", headers=headers,
+                               json={"code": solutions[slug], "language": language}).get_json()["passed"]
+    solve(PYTHON, "python")
+    assert "javascript" not in passed()
+    solve(JAVASCRIPT, "javascript")
+    assert "javascript" in passed()
+    client.post("/api/problems/group-totals/submit", headers=headers, json={"code": PYTHON["group-totals"], "language": "python"})
+    assert {"javascript", "python"} <= passed()  # the earlier Python answers still count
+
+
 def test_unclear_course_has_no_test(client):
     with client.application.app_context():
         course = next(c.id for c in Course.query.filter_by(platform="coursera") if not course_skills(c))
