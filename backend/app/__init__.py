@@ -4,11 +4,21 @@ from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from flask_bcrypt import Bcrypt
 from datetime import timedelta
+from sqlalchemy import inspect, text
 import os
 
 db     = SQLAlchemy()
 bcrypt = Bcrypt()
 jwt    = JWTManager()
+
+def _add_missing_columns():
+    """create_all makes new tables but leaves existing ones as they are."""
+    columns = {c['name'] for c in inspect(db.engine).get_columns('youtube_details')}
+    if 'fetched_at' not in columns:
+        kind = db.metadata.tables['youtube_details'].c.fetched_at.type.compile(db.engine.dialect)
+        db.session.execute(text(f'ALTER TABLE youtube_details ADD COLUMN fetched_at {kind}'))
+        db.session.commit()
+
 
 def create_app():
     app = Flask(__name__)
@@ -73,5 +83,6 @@ def create_app():
     # ── Create tables ─────────────────────────────────────────────────────
     with app.app_context():
         db.create_all()
+        _add_missing_columns()
 
     return app

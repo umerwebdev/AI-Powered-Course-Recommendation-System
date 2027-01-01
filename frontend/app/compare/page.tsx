@@ -8,7 +8,9 @@ import { api } from "@/lib/api";
 import { Course, lengthLabel, platformColors, platformNames, priceLabel } from "@/lib/courses";
 import "./page.css";
 
-const platformBarCls: Record<string, string> = { youtube: 'platform-bar-youtube', coursera: 'platform-bar-coursera', udemy: 'platform-bar-udemy' };
+const platformBarCls: Record<string, string> = { youtube: 'platform-bar-youtube', ocw: 'platform-bar-ocw', coursera: 'platform-bar-coursera', udemy: 'platform-bar-udemy' };
+
+const activeCls: Record<string, string> = { youtube: 'active-left', ocw: 'active-ocw', coursera: 'active-right', udemy: 'active-left2' };
 
 interface Side { platform: string; results: Course[]; found: number; avg_match: number | null; free: number }
 interface Comparison { platform_a: Side; platform_b: Side; winner: string | null; reason: string }
@@ -76,11 +78,11 @@ export default function ComparePage() {
                   Platform A
                 </label>
                 <div className="flex gap-2 flex-wrap">
-                  {['youtube', 'coursera', 'udemy'].map(p => (
+                  {['youtube', 'ocw', 'coursera', 'udemy'].map(p => (
                     <button
                       key={p}
                       onClick={() => setPlatformA(p)}
-                      className={`platform-selector-btn ${platformA === p ? (p === 'youtube' ? 'active-left' : p === 'coursera' ? 'active-right' : 'active-left2') : ''}`}
+                      className={`platform-selector-btn ${platformA === p ? activeCls[p] : ''}`}
                     >
                       <PlatformIcon platform={p} />
                       <span>{platformNames[p]}</span>
@@ -94,11 +96,11 @@ export default function ComparePage() {
                   Platform B
                 </label>
                 <div className="flex gap-2 flex-wrap">
-                  {['youtube', 'coursera', 'udemy'].map(p => (
+                  {['youtube', 'ocw', 'coursera', 'udemy'].map(p => (
                     <button
                       key={p}
                       onClick={() => setPlatformB(p)}
-                      className={`platform-selector-btn ${platformB === p ? (p === 'youtube' ? 'active-left' : p === 'coursera' ? 'active-right' : 'active-left2') : ''}`}
+                      className={`platform-selector-btn ${platformB === p ? activeCls[p] : ''}`}
                     >
                       <PlatformIcon platform={p} />
                       <span>{platformNames[p]}</span>
@@ -207,6 +209,11 @@ function PlatformIcon({ platform }: { platform: string }) {
       <rect width="32" height="32" rx="7" fill="#FF0000" opacity="0.85" />
       <path d="M22.7 11.9c-.3-1-1.1-1.8-2.1-2.1C18.8 9.3 14 9.3 14 9.3s-4.8 0-6.6.5c-1 .3-1.8 1.1-2.1 2.1C5 13.7 5 16 5 16s0 2.3.5 4.1c.3 1 1.1 1.8 2.1 2.1 1.8.5 6.6.5 6.6.5s4.8 0 6.6-.5c1-.3 1.8-1.1 2.1-2.1.5-1.8.5-4.1.5-4.1s0-2.3-.7-4.1z" fill="white" />
       <path d="M13 19.5V12.5l6 3.5-6 3.5z" fill="#FF0000" />
+    </svg>
+  );
+  if (platform === 'ocw') return (
+    <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="7" fill="#0F766E" /><path d="M7 10c3.5-1 6.5-.5 9 1.5 2.5-2 5.5-2.5 9-1.5v12c-3.5-1-6.5-.5-9 1.5-2.5-2-5.5-2.5-9-1.5V10zm9 1.5v12" stroke="white" strokeWidth="2" strokeLinejoin="round" />
     </svg>
   );
   if (platform === 'coursera') return (

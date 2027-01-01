@@ -163,9 +163,14 @@ export default function CoursePage() {
             </div>
             <span className={`badge ${platformColors[course.platform] || "badge-blue"} mb-3`}>{platform}</span>
             <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 break-words">{course.title}</h1>
-            <p className="text-slate-400 mb-6">by {course.instructor}</p>
+            {course.instructor && <p className="text-slate-400 mb-6">by {course.instructor}</p>}
             <h2 className="text-lg font-semibold text-white mb-2">About this course</h2>
             <p className="text-slate-300 leading-relaxed whitespace-pre-line break-words mb-5">{course.description}</p>
+            {course.platform === "ocw" && (
+              <p className="text-slate-500 text-xs mb-5">
+                Course details and picture from <a href={course.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-300">MIT OpenCourseWare</a>, licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-300">CC BY-NC-SA 4.0</a>. The description may be shortened.
+              </p>
+            )}
             {skills.length > 0 && (
               <>
                 <h2 className="text-lg font-semibold text-white mb-2">Skills</h2>

@@ -117,7 +117,12 @@ def sync_db_with_csv(data_path='ml/data/courses.csv'):
         return
         
     df = pd.read_csv(data_path)
-    if db.session.query(Course).count() == 0:
+    df = df.astype(object).where(df.notna(), None)
+    known = {i for (i,) in db.session.query(Course.id)}
+    if known:
+        # Videos are left out: one that is missing was deleted because YouTube no longer has it
+        df = df[~df['id'].isin(known) & (df['platform'] != 'youtube')]
+    if len(df):
         for idx, row in df.iterrows():
             course = Course(
                 id=int(row['id']),
@@ -132,9 +137,9 @@ def sync_db_with_csv(data_path='ml/data/courses.csv'):
                 thumbnail=row['thumbnail'],
                 tags=row['tags'],
                 description=row['description'],
-                url=str(row['url']) if 'url' in row else "",
-                subject=str(row['subject']) if 'subject' in row else ""
+                url=row['url'] or '',
+                subject=row['subject'] or ''
             )
             db.session.add(course)
         db.session.commit()
-        print("Database synced with CSV.")
+        print(f"Added {len(df)} courses from the catalogue.")

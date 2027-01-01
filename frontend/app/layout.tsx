@@ -20,7 +20,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "CourseFusion — AI-Powered Course Recommendation System",
-  description: "Discover the perfect course using AI. Describe what you want to learn in plain English and CourseFusion finds the best matches from YouTube, Coursera, Udemy, and more.",
+  description: "Discover the perfect course using AI. Describe what you want to learn in plain English and CourseFusion finds the best matches from YouTube, MIT OpenCourseWare, Coursera, Udemy, and more.",
 };
 
 export default function RootLayout({

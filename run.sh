@@ -96,11 +96,13 @@ start() {
 case "${1:-start}" in
   start)          start ;;
   reset-password) setup_backend; cd backend; python scripts/reset_password.py "${@:2}" ;;
+  youtube-key)    setup_backend; cd backend; python scripts/youtube_key.py ;;
   youtube)        setup_backend; cd backend; python scripts/add_youtube.py "${@:2}" ;;
   demo)           setup_backend; cd backend; python scripts/demo_account.py ;;
   help|-h|--help) cat <<'HELP'
 ./run.sh                         Start CourseFusion (installs what is missing the first time)
 ./run.sh reset-password [name]   Set a new password for an account, by username or email
+./run.sh youtube-key             Save your free YouTube API key, needed for new YouTube searches
 ./run.sh youtube [topic ...]      Save YouTube courses on popular topics, or on the topics you name
 ./run.sh demo                    Create the demo account, or put it back to its starting state
 HELP

@@ -165,7 +165,8 @@ export default function Home() {
             <p className="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto mb-4 leading-relaxed" data-animate="fade-up">
               Describe what you want to learn in plain English. CourseFusion's dual AI engines search across
               <span className="text-blue-300 font-semibold"> YouTube</span>,
-              <span className="text-blue-300 font-semibold"> Coursera</span>, and
+              <span className="text-blue-300 font-semibold"> MIT OpenCourseWare</span>,
+              <span className="text-blue-300 font-semibold"> Coursera</span> and
               <span className="text-blue-300 font-semibold"> Udemy</span> —
               then let you compare platforms side by side.
             </p>
@@ -248,7 +249,7 @@ export default function Home() {
               <p className="text-slate-400 max-w-xl mx-auto">Choose one platform or search them all. Then use the Comparison Tool to pick the best course for your goals and budget.</p>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-5 mb-10">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-5 mb-10">
               {/* YouTube */}
               <div className="platform-card glass glass-hover p-6 text-center rounded-2xl cursor-pointer border border-transparent hover:border-red-500/30 transition-all group" data-animate="fade-up">
                 <div className="platform-logo w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{background: 'rgba(255,0,0,0.12)', border: '1px solid rgba(255,0,0,0.2)'}}>
@@ -261,6 +262,19 @@ export default function Home() {
                 <h3 className="text-white font-bold mb-1">YouTube</h3>
                 <p className="text-slate-400 text-sm">Free video courses</p>
                 <p className="text-red-400 text-xs mt-2 font-mono">{count(stats?.platforms.youtube)} courses</p>
+              </div>
+
+              {/* MIT OpenCourseWare */}
+              <div className="platform-card glass glass-hover p-6 text-center rounded-2xl cursor-pointer border border-transparent hover:border-teal-500/30 transition-all group" data-animate="fade-up">
+                <div className="platform-logo w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{background: 'rgba(20,184,166,0.12)', border: '1px solid rgba(20,184,166,0.25)'}}>
+                  <svg width="36" height="36" viewBox="0 0 32 32" fill="none">
+                    <rect width="32" height="32" rx="8" fill="#0F766E"/>
+                    <path d="M7 10c3.5-1 6.5-.5 9 1.5 2.5-2 5.5-2.5 9-1.5v12c-3.5-1-6.5-.5-9 1.5-2.5-2-5.5-2.5-9-1.5V10zm9 1.5v12" stroke="white" strokeWidth="2" strokeLinejoin="round"/>
+                  </svg>
+                </div>
+                <h3 className="text-white font-bold mb-1">MIT OpenCourseWare</h3>
+                <p className="text-slate-400 text-sm">Free university courses</p>
+                <p className="text-teal-300 text-xs mt-2 font-mono">{count(stats?.platforms.ocw)} courses</p>
               </div>
 
               {/* Coursera */}
@@ -339,7 +353,7 @@ export default function Home() {
                   <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v3"/><path stroke="currentColor" strokeWidth="2" d="M16 13l3.5 3.5M19.5 13l-3.5 3.5"/></svg>
                 </div>
                 <h3 className="text-white font-bold text-lg mb-3">AI Searches All Platforms</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">Dual AI engines run in parallel across YouTube, Coursera, and Udemy simultaneously.</p>
+                <p className="text-slate-400 text-sm leading-relaxed">Dual AI engines run in parallel across YouTube, MIT OpenCourseWare, Coursera and Udemy at the same time.</p>
               </div>
 
               {/* Step 3 */}
