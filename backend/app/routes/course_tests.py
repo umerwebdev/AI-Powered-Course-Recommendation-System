@@ -31,7 +31,7 @@ def get_test(course_id):
     if test['kind'] == 'code':
         found = {p.slug: p for p in Problem.query.filter(Problem.slug.in_(test['challenges']))}
         test['challenges'] = [
-            {'slug': s, 'title': found[s].title, 'difficulty': found[s].difficulty, 'solved': s in results.solved}
+            {'slug': s, 'title': found[s].title, 'difficulty': found[s].difficulty, 'solved': results.solved_for(skill, s)}
             for s in test['challenges'] if s in found]
     else:
         test['questions'] = quiz_questions(skill)

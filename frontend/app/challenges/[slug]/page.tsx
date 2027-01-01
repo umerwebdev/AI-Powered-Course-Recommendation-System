@@ -140,14 +140,13 @@ export default function ProblemSolvingPage({ params }: { params: Promise<{ slug:
         const data: ProblemDetail = await res.json();
         setProblem(data);
 
-        // Prepopulate starter code
-        if (data.last_solve && data.last_solve.code) {
-          const lang = (data.last_solve.language.toLowerCase() === "javascript" ? "javascript" : "python") as "python" | "javascript";
-          setLanguage(lang);
-          setCode(data.last_solve.code);
-        } else {
-          setCode(data.starter_python || "");
-        }
+        // Start with the last answer, unless a course test asks for the other language
+        const asked = new URLSearchParams(window.location.search).get("language");
+        const solvedIn = data.last_solve?.code ? data.last_solve.language.toLowerCase() : null;
+        const lang = (asked || solvedIn) === "javascript" ? "javascript" : "python";
+        setLanguage(lang);
+        setCode(data.last_solve && solvedIn === lang ? data.last_solve.code
+          : lang === "javascript" ? data.starter_javascript : data.starter_python);
       } catch (err: any) {
         setError(err.message || "Problem not found");
       } finally {

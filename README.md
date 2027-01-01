@@ -39,7 +39,8 @@ CourseFusion helps learners find online courses by describing what they want to 
 ├── frontend/
 │   ├── app/            Pages and components
 │   └── lib/            Login state, API and course helpers
-└── Course Data/        Original Udemy datasets
+├── Course Data/        Original Udemy datasets
+└── run.sh              Starts everything on your computer
 ```
 
 ## Course catalogue
@@ -88,6 +89,24 @@ You need Python 3.12 and Node.js 20.9 or newer. Node.js is also used by the back
 
 On Linux, install the sandbox that runs learners' code: `sudo apt install bubblewrap`. On Windows, use WSL. Without the sandbox everything else works, but code will not run unless you set `ALLOW_UNSANDBOXED_CODE=1`.
 
+### Quick start (Linux, macOS or WSL)
+
+```bash
+./run.sh
+```
+
+The first run installs the packages, downloads the search models and loads the courses. It then prints the address to open. Press Ctrl+C to stop everything.
+
+| Command | What it does |
+| --- | --- |
+| `./run.sh` | Starts the backend and frontend together |
+| `./run.sh reset-password [name]` | Sets a new password for an account, by username or email |
+| `./run.sh demo` | Creates a demo account with sample activity, or resets it. Username `demo`, password `demo12345` |
+
+The demo password is public, so never create that account on a hosted site. Course images, YouTube videos and the code editor need an internet connection.
+
+To set up each part yourself instead, follow the steps below.
+
 ### 1. Backend
 
 ```bash
@@ -98,11 +117,10 @@ pip install -r requirements.txt
 cp .env.example .env             # then fill in the values
 
 python init_backend.py           # downloads models and loads the courses
-python scripts/seed_problems.py  # loads the coding problems
-python run.py
+python run.py                    # also loads the coding challenges
 ```
 
-The API runs at <http://localhost:5002>. After updating from an older version, run `python scripts/seed_problems.py` again to add new challenges.
+The API runs at <http://localhost:5002>.
 
 ### 2. Frontend
 

@@ -14,7 +14,7 @@ SKILLS = {
     'shopify':            ('Shopify and online stores', r'shopify|e-?commerce|dropship\w*'),
     'php':                ('PHP', r'\bphp\b|laravel|codeigniter|symfony'),
     'machine-learning':   ('Machine learning', r'machine learning|deep learning|neural net\w*|tensorflow|pytorch|\bnlp\b|artificial intelligence|\bai\b(?!.*illustrator)|\bllms?\b|generative|reinforcement'),
-    'data-science':       ('Data science', r'data scien\w*|data analy\w*|big data|\bdata\b.*(?:visuali\w*|warehous\w*|engineer\w*)|pandas|statistic\w*|hadoop|spark|tableau|power ?bi'),
+    'data-science':       ('Data science', r'data scien\w*|data analy\w*|big data|\bdata (?:visuali|warehous|engineer)\w*|pandas|statistic\w*|hadoop|spark|tableau|power ?bi'),
     'algorithms':         ('Algorithms and data structures', r'algorithm\w*|data structures?|leetcode|\bdsa\b|coding interview'),
     'databases':          ('Databases and SQL', r'\bsql\b|mysql|postgres\w*|mongo ?db|databases?|oracle|firebase'),
     'cybersecurity':      ('Cybersecurity', r'cyber ?security|hack\w*|penetration|security|cryptograph\w*|malware'),
@@ -70,6 +70,9 @@ CODE_TESTS = {
     'django':     (['slugify', 'paginate'], ['match-route', 'group-totals']),
     'algorithms': (['two-sum', 'valid-parentheses'], ['longest-substring', 'merge-intervals']),
 }
+
+# The language a coding test must be solved in. Any language counts for the other skills.
+TEST_LANGUAGE = {'python': 'python', 'django': 'python', 'javascript': 'javascript', 'nodejs': 'javascript'}
 
 # Skills practised by a challenge, by its tags
 _TAG_SKILLS = {'web': ['javascript', 'nodejs', 'django', 'web-development'], 'data': ['python', 'data-science'],

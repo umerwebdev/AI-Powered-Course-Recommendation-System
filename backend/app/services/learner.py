@@ -26,7 +26,7 @@ def skill_profile(user_id):
     for skill in results.passed_skills:
         add(skill, 'Test passed')
     for skill, tests in CODE_TESTS.items():
-        if any(results.solved.issuperset(test) for test in tests):
+        if any(results.passed_code_test(skill, test) for test in tests):
             add(skill, 'Test passed')
     for enrollment in Enrollment.query.filter_by(user_id=user_id):
         if enrollment.course:
