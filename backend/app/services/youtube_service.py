@@ -84,7 +84,7 @@ def level_from_title(title):
     return 'All Levels'
 
 
-_COURSE_WORDS = re.compile(r'\b(?:courses?|beginners?|basics?|full|complete|lessons?|learn|class(?:es)?|lectures?|roadmap|guide|'
+_COURSE_WORDS = re.compile(r'\b(?:courses?|beginners?|basics?|full (?:tutorial|series|playlist)|complete|lessons?|learn|class(?:es)?|lectures?|roadmap|guide|'
                            r'intro(?:duction)?|fundamentals|crash|boot ?camp|master ?class|chapter|part|how to|explained)\b', re.I)
 
 

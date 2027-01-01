@@ -89,7 +89,9 @@ def test_song_lessons_rank_below_courses(client, youtube):
     youtube[1].extend([video("sg1", "Golden Evening by The Strollers ukulele tutorial", 0.3, 9_000_000),
                        video("sg2", "Ukulele full course for beginners", 3.0, 50)])
     youtube[1].append(video("sg3", "The best of ukulele to listen to", 2.0, 9_000_000))
+    youtube[1].append(video("sg4", "I turned ukulele into my FULL TIME job", 0.4, 9_000_000))
     titles = [c["title"] for c in search(client, "ukulele")["results"]]
+    assert titles.index("Ukulele full course for beginners") < titles.index("I turned ukulele into my FULL TIME job")
     assert titles[0] == "Ukulele full course for beginners"
     assert titles.index("Ukulele full course for beginners") < titles.index("Golden Evening by The Strollers ukulele tutorial")
 
