@@ -105,14 +105,14 @@ export function useRequireAuth(): User | null {
 }
 
 /** For login and register: leaves the page once signed in. Only follows paths on this site. */
-export function useRedirectWhenSignedIn() {
+export function useRedirectWhenSignedIn(home = "/dashboard") {
   const { user } = useAuth();
   const router = useRouter();
   useEffect(() => {
     if (!user) return;
     const next = new URLSearchParams(window.location.search).get("next") || "";
-    const url = new URL(next || "/dashboard", window.location.origin);
+    const url = new URL(next || home, window.location.origin);
     const local = next.startsWith("/") && url.origin === window.location.origin;
-    router.replace(local ? url.pathname + url.search : "/dashboard");
-  }, [user, router]);
+    router.replace(local ? url.pathname + url.search : home);
+  }, [user, router, home]);
 }

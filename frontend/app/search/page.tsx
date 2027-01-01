@@ -1,38 +1,49 @@
 "use client";
 
-import { Suspense, useCallback, useState, useEffect } from "react";
+import { Suspense, useCallback, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import CourseMatch from "../components/CourseMatch";
 import Navbar from "../components/Navbar";
-import { API_BASE_URL, ApiError, api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { loginUrl, useAuth } from "@/lib/auth";
+import { Course, durationLabel, platformColors, platformNames, popularity, priceLabel } from "@/lib/courses";
 import "./page.css";
 
-const platformColors: Record<string, string> = { youtube:'platform-youtube', coursera:'platform-coursera', udemy:'platform-udemy' };
-const platformNames: Record<string, string>  = { youtube:'YouTube', coursera:'Coursera', udemy:'Udemy' };
-
 const modelDescriptions = {
-  both:   'Run both AI engines simultaneously and compare results.',
+  both:   'Uses both engines together. Best for most searches.',
   tfidf:  'Keyword-based matching. Fast and precise for specific technical terms.',
   neural: 'Deep semantic understanding. Finds conceptually related courses even with different wording.',
 };
+
+/** The server sends at most this many */
+const MAX_RESULTS = 200;
+
+interface SearchInfo {
+  understood: { topic: string; level: string | null; max_price: number | null; max_hours: number | null };
+  close_match: boolean;
+  personal: boolean;
+}
 
 function SearchPage() {
   const [query, setQuery] = useState("");
   const [currentModel, setCurrentModel] = useState("both");
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<any[]>([]);
-  const [allFetchedResults, setAllFetchedResults] = useState<any[]>([]);
+  const [results, setResults] = useState<Course[]>([]);
+  const [allFetchedResults, setAllFetchedResults] = useState<Course[]>([]);
+  const [info, setInfo] = useState<SearchInfo | null>(null);
+  const [error, setError] = useState("");
+  const [hidden, setHidden] = useState<Course | null>(null);
+  const latest = useRef(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [platforms, setPlatforms] = useState({ youtube: true, coursera: true, udemy: true });
   const [priceRange, setPriceRange] = useState(200);
   const [difficulty, setDifficulty] = useState("all");
-  const [rating, setRating] = useState("4");
   const [duration, setDuration] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const router = useRouter();
   const urlQuery = useSearchParams().get("q") || "";
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const userId = user?.id;
   const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
   const [searchPerformed, setSearchPerformed] = useState(false);
@@ -52,103 +63,67 @@ function SearchPage() {
   };
 
   const runSearch = useCallback(async (query: string) => {
-    setLoading(true);
+    const request = ++latest.current; // ignore answers to older searches
+    const active = Object.entries(platforms).filter(([, on]) => on).map(([name]) => name);
     setSearchPerformed(true);
     setAllFetchedResults([]);
     setResults([]);
-
-    try {
-      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5002';
-      const activePlatforms = Object.keys(platforms).filter(
-        k => platforms[k as keyof typeof platforms]
-      );
-      
-      const response = await fetch(`${apiBaseUrl}/api/search`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: query,
-          model: currentModel,
-          platforms: activePlatforms
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      const fetchedResults = data.results || [];
-
-      // Format course data fields robustly
-      const formattedResults = fetchedResults.map((c: any) => ({
-        ...c,
-        id: parseInt(c.id) || 0,
-        price: parseFloat(c.price) || 0,
-        rating: parseFloat(c.rating) || 0,
-        reviews: parseInt(c.reviews) || 0,
-        duration: parseFloat(c.duration) || 0,
-        free: parseFloat(c.price) === 0,
-      }));
-
-      setAllFetchedResults(formattedResults);
-      
-      setRecentSearches(prev => [query, ...prev.filter(s => s !== query)].slice(0, 5));
-    } catch (err) {
-      console.error("Error fetching courses:", err);
-      alert("Error fetching courses from the server. Make sure the backend is running.");
-    } finally {
+    setInfo(null);
+    setHidden(null);
+    setError("");
+    if (active.length === 0) {
       setLoading(false);
+      setError("Turn on at least one platform to search.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await api("/api/search", { method: "POST", body: { query, model: currentModel, platforms: active } });
+      if (request !== latest.current) return;
+      setAllFetchedResults(data.results);
+      setInfo(data);
+      setRecentSearches(prev => [query, ...prev.filter(s => s !== query)].slice(0, 5));
+    } catch {
+      if (request === latest.current) setError("Courses could not be loaded. Check that the server is running and try again.");
+    } finally {
+      if (request === latest.current) setLoading(false);
     }
   }, [currentModel, platforms]);
 
+  useEffect(() => { setQuery(urlQuery); }, [urlQuery]);
+
+  // Search again when the address, platforms, engine or account changes
   useEffect(() => {
-    setQuery(urlQuery);
+    if (!ready) return;
     if (urlQuery) runSearch(urlQuery);
-    else { setSearchPerformed(false); setAllFetchedResults([]); }
-    // Changing a filter must not repeat the search by itself
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlQuery]);
+    else { latest.current++; setLoading(false); setSearchPerformed(false); setAllFetchedResults([]); }
+  }, [urlQuery, runSearch, ready, userId]);
 
   useEffect(() => {
-    const filtered = allFetchedResults.filter((c: any) => {
-      // Platform filter
-      const plat = String(c.platform || "").toLowerCase();
-      if (plat === "youtube" && !platforms.youtube) return false;
-      if (plat === "coursera" && !platforms.coursera) return false;
-      if (plat === "udemy" && !platforms.udemy) return false;
-
-      // Price filter
-      if (c.price > priceRange) return false;
+    const filtered = allFetchedResults.filter(c => {
+      // Price filter. Courses with an unknown price stay in and say so.
+      if (priceRange < 200 && c.price !== null && c.price > priceRange) return false;
       
       // Difficulty filter
       if (difficulty !== "all") {
-        const courseDiff = String(c.difficulty || "").toLowerCase();
-        if (difficulty === "beginner" && !courseDiff.includes("beginner")) return false;
-        if (difficulty === "intermediate" && !courseDiff.includes("intermediate")) return false;
-        if (difficulty === "advanced" && !courseDiff.includes("advanced") && !courseDiff.includes("expert")) return false;
+        // Courses for all levels suit everyone
+        const level = (c.difficulty || "").toLowerCase();
+        const words = difficulty === "advanced" ? ["advanced", "expert"] : [difficulty];
+        if (!level.includes("all level") && !words.some(w => level.includes(w))) return false;
       }
 
-      // Rating filter
-      if (rating !== "any") {
-        if (c.rating < parseFloat(rating)) return false;
-      }
-      
       // Duration filter
-      if (duration !== "all") {
-        const cDur = parseFloat(c.duration) || 0;
-        if (duration === "< 2h" && cDur >= 2) return false;
-        if (duration === "2h - 5h" && (cDur < 2 || cDur > 5)) return false;
-        if (duration === "> 5h" && cDur <= 5) return false;
+      if (duration !== "all" && c.duration) {
+        if (duration === "< 2h" && c.duration >= 2) return false;
+        if (duration === "2h - 5h" && (c.duration < 2 || c.duration > 5)) return false;
+        if (duration === "> 5h" && c.duration <= 5) return false;
       }
 
       return true;
     });
     setResults(filtered);
     setCurrentPage(1);
-  }, [allFetchedResults, priceRange, difficulty, rating, duration, platforms]);
+  }, [allFetchedResults, priceRange, difficulty, duration]);
 
   // Load the learner's saved courses
   useEffect(() => {
@@ -180,6 +155,25 @@ function SearchPage() {
       else next.add(id);
       return next;
     });
+  };
+
+  const dismiss = async (course: Course) => {
+    try {
+      await api(`/api/dismissed/${course.id}`, { method: "POST" });
+      setAllFetchedResults(prev => prev.filter(c => c.id !== course.id));
+      setHidden(course);
+    } catch {
+      setError("That did not save. Please try again.");
+    }
+  };
+
+  const undoDismiss = async (course: Course) => {
+    try {
+      await api(`/api/dismissed/${course.id}`, { method: "DELETE" });
+      runSearch(urlQuery);
+    } catch {
+      setError("That did not save. Please try again.");
+    }
   };
 
   const clearSearch = () => {
@@ -222,7 +216,6 @@ function SearchPage() {
                   setPlatforms({ youtube: true, coursera: true, udemy: true });
                   setPriceRange(200);
                   setDifficulty("all");
-                  setRating("4");
                   setDuration("all");
                 }} className="text-blue-400 text-xs hover:text-blue-300 transition-colors font-medium">Reset All</button>
               </div>
@@ -270,7 +263,7 @@ function SearchPage() {
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white shadow-sm" style={{background:'rgba(0,86,210,0.35)'}}>C</div>
                         <span className="text-sm text-slate-300 group-hover:text-white transition-colors">Coursera</span>
-                        <span className="text-xs text-blue-400 font-medium">Free / Audit</span>
+                        <span className="text-xs text-blue-400 font-medium">Price on site</span>
                       </div>
                       <label className="toggle-switch cursor-pointer">
                         <input type="checkbox" checked={platforms.coursera} onChange={() => togglePlatform('coursera')} />
@@ -329,17 +322,6 @@ function SearchPage() {
                   <input type="range" min="0" max="200" value={priceRange} onChange={(e) => setPriceRange(parseInt(e.target.value))} className="price-slider w-full" />
                   <div className="flex justify-between text-xs text-slate-500 mt-1">
                     <span>Free</span><span>$200+</span>
-                  </div>
-                </div>
-
-                <div className="divider"></div>
-
-                <div>
-                  <h3 className="text-slate-300 text-xs font-semibold uppercase tracking-widest mb-3">Minimum Rating</h3>
-                  <div className="flex gap-2">
-                    <button className={`chip ${rating === "any" ? 'selected' : ''}`} onClick={() => setRating("any")}>Any</button>
-                    <button className={`chip ${rating === "4" ? 'selected' : ''}`} onClick={() => setRating("4")}>4+★</button>
-                    <button className={`chip ${rating === "4.5" ? 'selected' : ''}`} onClick={() => setRating("4.5")}>4.5+★</button>
                   </div>
                 </div>
 
@@ -437,12 +419,12 @@ function SearchPage() {
                   </div>
                   <h3 className="text-white font-bold text-lg mb-2">No courses match your filters</h3>
                   <p className="text-slate-400 text-sm mb-4">{allFetchedResults.length} courses were found for your query, but your active filters removed all of them.</p>
-                  <button onClick={() => { setDifficulty("all"); setRating("4"); setDuration("all"); setPriceRange(200); }} className="btn-ghost text-sm px-5 py-2">Reset Filters</button>
+                  <button onClick={() => { setDifficulty("all"); setDuration("all"); setPriceRange(200); }} className="btn-ghost text-sm px-5 py-2">Reset Filters</button>
                 </div>
               )}
 
               {/* No API Results */}
-              {!loading && searchPerformed && allFetchedResults.length === 0 && (
+              {!loading && !error && searchPerformed && allFetchedResults.length === 0 && (
                 <div className="glass rounded-2xl p-10 border border-blue-500/15 text-center">
                   <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{background:'rgba(37,99,235,0.1)', border:'1px solid rgba(37,99,235,0.2)'}}>
                     <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke="#60a5fa" strokeWidth="1.5"/><path d="m21 21-4.35-4.35" stroke="#60a5fa" strokeWidth="1.5" strokeLinecap="round"/></svg>
@@ -452,16 +434,36 @@ function SearchPage() {
                 </div>
               )}
 
+              {error && <p role="alert" className="glass rounded-2xl p-5 border border-red-500/30 text-red-300 text-sm">{error}</p>}
+              {hidden && (
+                <p role="status" className="text-slate-400 text-sm">
+                  “{hidden.title}” is hidden. <button onClick={() => undoDismiss(hidden)} className="text-blue-400 hover:text-blue-300">Undo</button>
+                </p>
+              )}
+              {!loading && results.length > 0 && info?.close_match === false && (
+                <p role="status" className="glass rounded-2xl p-5 border border-amber-500/30 text-amber-200 text-sm">We found no close match for “{info.understood.topic}”. These are the nearest courses we have.</p>
+              )}
+
               {/* Results Header */}
               {searchPerformed && !loading && results.length > 0 && (
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h2 className="text-white font-bold">
                       {results.length === allFetchedResults.length
-                        ? `${results.length} Courses Found`
+                        ? `${results.length === MAX_RESULTS ? "Top " : ""}${results.length} Courses${results.length === MAX_RESULTS ? "" : " Found"}`
                         : `${results.length} of ${allFetchedResults.length} Courses`}
                     </h2>
+                    {info && (
+                      <div className="flex flex-wrap items-center gap-2 my-2 text-xs text-slate-400">
+                        Understood:
+                        <span className="badge badge-blue">{info.understood.topic}</span>
+                        {info.understood.level && <span className="badge badge-blue">{info.understood.level}</span>}
+                        {info.understood.max_price !== null && <span className="badge badge-green">{info.understood.max_price === 0 ? "free only" : `up to $${info.understood.max_price}`}</span>}
+                        {info.understood.max_hours !== null && <span className="badge badge-blue">up to {info.understood.max_hours} hours</span>}
+                      </div>
+                    )}
                     <p className="text-slate-400 text-sm">Query: "{urlQuery}" · Model: {currentModel === 'both' ? 'TF-IDF + Neural' : currentModel.toUpperCase()}{results.length < allFetchedResults.length ? ' · Filters applied' : ''}</p>
+                    {info?.personal && <p className="text-slate-400 text-sm">Ranked for you, using your <Link href="/goals" className="text-blue-400 hover:text-blue-300">goals</Link> and courses.</p>}
                   </div>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setViewMode("grid")} className={`btn-icon ${viewMode === 'grid' ? 'active' : ''}`} style={{ background: viewMode === 'grid' ? 'rgba(37,99,235,0.2)' : '' }}>
@@ -496,33 +498,29 @@ function SearchPage() {
                   <div key={c.id} className="course-card result-card" style={{ animationDelay: `${i * 0.06}s` }}>
                     <div className="relative">
                       <img src={c.thumbnail} alt={c.title} className="w-full h-36 object-cover"/>
-                      <div className="absolute top-2 left-2 flex gap-1">
+                      <div className="absolute top-2 left-2 flex gap-1 p-1 rounded-full bg-slate-950/85">
                         <span className={`badge ${platformColors[c.platform] || 'badge-blue'}`}>{platformNames[c.platform] || 'Udemy'}</span>
-                        {c.free && <span className="badge badge-green">Free</span>}
+                        {c.price === 0 && <span className="badge badge-green">Free</span>}
                       </div>
                       <div className="absolute top-2 right-2">
                         <button onClick={() => toggleBookmark(c.id)} aria-label={bookmarks.has(c.id) ? "Remove from saved" : "Save course"} className={`btn-bookmark ${bookmarks.has(c.id) ? 'active' : ''}`}>
                           <svg width="14" height="14" fill={bookmarks.has(c.id) ? 'currentColor' : 'none'} viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-3.5L5 21V5z"/></svg>
                         </button>
                       </div>
-                      <div className="absolute bottom-2 right-2 badge-blue badge font-mono text-xs">{c.match}% match</div>
                     </div>
                     <div className="p-4">
                       <h3 className="text-white font-semibold text-sm leading-snug mb-2"><Link href={`/course/${c.id}`} className="hover:text-blue-300">{c.title}</Link></h3>
-                      <p className="text-slate-400 text-xs mb-3">by {c.instructor}</p>
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="stars text-sm">{'★'.repeat(Math.round(c.rating))}</span>
-                        <span className="text-slate-400 text-xs">{c.rating} ({(c.reviews/1000).toFixed(0)}K reviews)</span>
-                      </div>
+                      {c.instructor && <p className="text-slate-400 text-xs mb-3">by {c.instructor}</p>}
                       <div className="flex flex-wrap gap-1 mb-3">
-                        <span className="badge badge-blue">{c.difficulty}</span>
+                        {c.difficulty && <span className="badge badge-blue">{c.difficulty}</span>}
                         {c.subject && <span className="badge badge-purple">{c.subject}</span>}
-                        <span className="text-slate-500 text-xs flex items-center gap-1">⏱ {c.duration}h</span>
+                        <span className="text-slate-400 text-xs flex items-center">{[durationLabel(c.duration), popularity(c)].filter(Boolean).join(" · ")}</span>
                       </div>
-                      <div className="score-bar mb-3"><div className="score-bar-fill" style={{ width: `${c.match}%` }}></div></div>
+                      <CourseMatch course={c} />
                       <div className="flex items-center justify-between">
-                        <span className="text-white font-bold">{c.free ? 'Free' : '$' + c.price}</span>
-                        <div className="flex gap-2">
+                        <span className={`text-white ${c.price === null ? "text-xs" : "font-bold"}`}>{priceLabel(c.price)}</span>
+                        <div className="flex items-center gap-3">
+                          {user && <button onClick={() => dismiss(c)} className="text-slate-400 hover:text-white text-xs">Not for me</button>}
                           <Link href={`/course/${c.id}`} className="btn-primary text-xs px-3 py-1.5"><span>View course</span></Link>
                         </div>
                       </div>

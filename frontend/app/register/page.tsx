@@ -32,7 +32,7 @@ function StrengthBar({ password }: { password: string }) {
 
 export default function RegisterPage() {
   const { signIn } = useAuth();
-  useRedirectWhenSignedIn();
+  useRedirectWhenSignedIn("/goals");
   const [username, setUsername]   = useState("");
   const [email, setEmail]         = useState("");
   const [password, setPassword]   = useState("");

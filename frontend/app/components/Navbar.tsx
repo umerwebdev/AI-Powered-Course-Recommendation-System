@@ -132,6 +132,10 @@ export default function Navbar() {
                       <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="2"/></svg>
                       Dashboard
                     </Link>
+                    <Link href="/goals" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-blue-500/12 hover:text-white transition-all" onClick={() => setDropdownOpen(false)}>
+                      <span className="w-[15px] text-center" aria-hidden="true">🎯</span>
+                      My Goals
+                    </Link>
                     <Link href="/profile/edit" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-blue-500/12 hover:text-white transition-all" onClick={() => setDropdownOpen(false)}>
                       <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                       Edit Profile
@@ -187,6 +191,7 @@ export default function Navbar() {
             <>
               <Link href={`/profile/${user.username}`} className="nav-link block" onClick={() => setMobileOpen(false)}>My Profile</Link>
               <Link href="/dashboard"  className="nav-link block" onClick={() => setMobileOpen(false)}>Dashboard</Link>
+              <Link href="/goals" className="nav-link block" onClick={() => setMobileOpen(false)}>My Goals</Link>
               <button onClick={handleLogout} className="text-left px-4 py-2 text-sm text-red-400 rounded-lg hover:bg-red-500/10 transition-all">Logout</button>
             </>
           ) : (

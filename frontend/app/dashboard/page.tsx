@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import ContinueCard from "../components/ContinueCard";
 import Navbar from "../components/Navbar";
+import Recommended from "../components/Recommended";
 import ActivityHeatmap from "../components/ActivityHeatmap";
 import { api } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
@@ -97,6 +98,8 @@ export default function DashboardPage() {
             </section>
           )}
 
+          <Recommended />
+
           {/* ── Stats Row ── */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             {[
@@ -168,6 +171,7 @@ export default function DashboardPage() {
                 <h2 className="text-white font-semibold mb-4">Quick Actions</h2>
                 <div className="flex flex-col gap-2">
                   {[
+                    { href: "/goals",            label: "My Goals",            icon: "🎯" },
                     { href: "/challenges",       label: "Browse Challenges",   icon: "🧩" },
                     { href: "/search",           label: "Find a Course",       icon: "📚" },
                     { href: "/leaderboard",      label: "View Leaderboard",    icon: "🏆" },

@@ -8,14 +8,15 @@ CourseFusion helps learners find online courses by describing what they want to 
 
 ## Features
 
-- **Course search:** keyword matching (TF-IDF), semantic matching (sentence embeddings), or both combined.
+- **Course search:** understands limits such as "free", "beginner" or "under 5 hours", and ranks by meaning (sentence embeddings) and keywords (TF-IDF).
+- **Personal recommendations:** based on each learner's goals, level, budget, tests passed and courses chosen. Every score shows its reasons and how it adds up, and "Not for me" hides a course.
 - **Live YouTube results:** fetched when the catalogue has few YouTube matches for a search.
-- **Platform comparison:** two platforms side by side for the same learning goal.
+- **Platform comparison:** the five best courses from two platforms for the same goal, with no winner when it is too close to call.
 - **Course pages:** full details, similar courses, and YouTube courses played on the page.
 - **My Learning:** enroll, track progress, and keep finished and saved courses in one place.
 - **Coding challenges:** 23 problems with an in-browser editor, run against test cases in Python or JavaScript, with courses that teach each one.
 - **Course tests:** two coding challenges for Python, JavaScript, Node.js, Django and algorithms courses, and an 8-question quiz for the other 29 skills.
-- **Accounts and community:** profiles, activity heatmap, following and a leaderboard.
+- **Accounts and community:** profiles with skills, activity heatmap, following and a leaderboard.
 
 ## Tech stack
 
@@ -51,6 +52,35 @@ CourseFusion helps learners find online courses by describing what they want to 
 | **Total** | **4,248** |
 
 The application reads `backend/ml/data/courses.csv`. The rows in `backend/ml/models/course_embeddings.joblib` follow the same order, so delete that file after changing the catalogue. It is rebuilt on the next semantic search.
+
+### Honest data
+
+The source files hold some generated values: every rating, and Coursera prices, lengths and review counts. The site never shows or uses them. Udemy prices and review counts and YouTube view counts are real.
+
+## How ranking works
+
+Each course gets a score out of 100:
+
+| Part | Weight | Based on |
+| --- | ---: | --- |
+| Match | 40 | Similarity to the search: 90% meaning, 10% keywords |
+| Goals | 25 | The learner's chosen skills, when the search is about one of them |
+| Level | 15 | The level in the search, or the learner's level |
+| Budget | 10 | The price limit in the search, or the learner's budget |
+| Feedback | 10 | Courses saved, joined or marked "Not for me" |
+
+Parts with nothing to go on are left out and the rest are scaled back up to 100. Price and length limits typed in a search are strict.
+
+`python scripts/evaluate_search.py` (from `backend/`) measures this on 40 searches in `ml/data/search_benchmark.json`:
+
+| Method | Precision@10 | nDCG@10 |
+| --- | ---: | ---: |
+| Keywords only | 0.580 | 0.543 |
+| Meaning only | 0.775 | 0.754 |
+| Previous ranking (average of both) | 0.730 | 0.713 |
+| **Current ranking** | **0.840** | **0.833** |
+
+Results are graded by rules based on course titles and tags, not by people, and half of the searches were used for tuning. Use the numbers to compare methods, not as absolute quality.
 
 ## Getting started
 

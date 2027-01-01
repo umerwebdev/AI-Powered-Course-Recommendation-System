@@ -1,9 +1,13 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
+from collections import Counter
 from datetime import datetime, timedelta
 from .. import db
 from ..models.user import User, Follow
+from ..models.enrollment import Enrollment
 from ..models.problem import Problem, SolvedProblem
+from ..models.quiz_attempt import QuizAttempt
+from ..services.learner import skill_profile_list
 
 profile_bp = Blueprint('profile', __name__)
 
@@ -55,6 +59,14 @@ def calculate_streaks(solved_dates_set):
     return current_streak, longest_streak
 
 
+def learning_days(user_id):
+    """{date: number of challenges solved, quizzes passed and courses finished that day}."""
+    times = [t for (t,) in db.session.query(SolvedProblem.solved_at).filter_by(user_id=user_id)]
+    times += [t for (t,) in db.session.query(QuizAttempt.created_at).filter_by(user_id=user_id, passed=True)]
+    times += [t for (t,) in db.session.query(Enrollment.finished_at).filter_by(user_id=user_id) if t]
+    return Counter(t.date() for t in times)
+
+
 # ── GET /api/profile/<username> ─────────────────────────────────────────────
 @profile_bp.route('/<username>', methods=['GET'])
 def get_user_profile(username):
@@ -70,8 +82,7 @@ def get_user_profile(username):
 
     # Solved statistics & streaks
     solves = SolvedProblem.query.filter_by(user_id=user.id).all()
-    solved_dates = {s.solved_at.date() for s in solves}
-    current_streak, longest_streak = calculate_streaks(solved_dates)
+    current_streak, longest_streak = calculate_streaks(set(learning_days(user.id)))
 
     # Difficulty breakdown
     easy_count = 0
@@ -120,6 +131,7 @@ def get_user_profile(username):
             'current_streak': current_streak,
             'longest_streak': longest_streak,
             'rank': rank,
+            'skills': skill_profile_list(user.id),
             'followers': followers_count,
             'following': following_count,
             'is_following': is_following,
@@ -143,31 +155,17 @@ def get_user_activity(username):
 
     # All solved problems for this user
     all_solves = SolvedProblem.query.filter_by(user_id=user.id).all()
-    solved_dates = {s.solved_at.date() for s in all_solves}
-    current_streak, longest_streak = calculate_streaks(solved_dates)
-
-    # Solves in the last 365 days
-    one_year_ago = datetime.utcnow() - timedelta(days=365)
-    recent_year_solves = SolvedProblem.query.filter(
-        SolvedProblem.user_id == user.id,
-        SolvedProblem.solved_at >= one_year_ago
-    ).all()
-
-    # Aggregate counts per day string (YYYY-MM-DD)
-    day_counts = {}
-    for s in recent_year_solves:
-        d_str = s.solved_at.strftime('%Y-%m-%d')
-        day_counts[d_str] = day_counts.get(d_str, 0) + 1
+    day_counts = learning_days(user.id)
+    current_streak, longest_streak = calculate_streaks(set(day_counts))
 
     # 52 weeks = 364 days ending today
     today = datetime.utcnow().date()
     activity_grid = []
     for i in range(363, -1, -1):
         d = today - timedelta(days=i)
-        d_str = d.strftime('%Y-%m-%d')
         activity_grid.append({
-            'date': d_str,
-            'count': day_counts.get(d_str, 0)
+            'date': d.strftime('%Y-%m-%d'),
+            'count': day_counts.get(d, 0)
         })
 
     # Recent solves (latest 5)
@@ -200,7 +198,7 @@ def get_user_activity(username):
     return jsonify({
         'username': user.username,
         'total_solved': len(all_solves),
-        'total_solved_year': len(recent_year_solves),
+        'total_activity_year': sum(day['count'] for day in activity_grid),
         'current_streak': current_streak,
         'longest_streak': longest_streak,
         'activity': activity_grid,

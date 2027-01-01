@@ -44,6 +44,7 @@ def create_app():
         from .models.problem import Problem, SolvedProblem, Submission
         from .models.enrollment import Enrollment
         from .models.quiz_attempt import QuizAttempt
+        from .models.learner import LearnerPreference, DismissedCourse
 
     # ── Register blueprints ───────────────────────────────────────────────
     from .routes.main      import main_bp
@@ -54,10 +55,12 @@ def create_app():
     from .routes.social    import social_bp
     from .routes.courses import courses_bp
     from .routes.course_tests import course_tests_bp
+    from .routes.recommendations import recommendations_bp
     from .routes.enrollments import enrollments_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(courses_bp,           url_prefix='/api')
+    app.register_blueprint(recommendations_bp,   url_prefix='/api')
     app.register_blueprint(course_tests_bp,      url_prefix='/api')
     app.register_blueprint(enrollments_bp,       url_prefix='/api/enrollments')
     app.register_blueprint(auth_bp,              url_prefix='/api/auth')

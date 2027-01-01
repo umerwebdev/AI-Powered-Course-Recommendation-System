@@ -82,6 +82,8 @@ def get_followers(username):
     user = User.query.filter_by(username=username).first()
     if not user:
         return jsonify({'error': 'User not found'}), 404
+    if not user.is_public and _get_current_user_id_optional() != user.id:
+        return jsonify({'error': 'This profile is private'}), 403
 
     follows = Follow.query.filter_by(followed_id=user.id).all()
     followers = []
@@ -105,6 +107,8 @@ def get_following(username):
     user = User.query.filter_by(username=username).first()
     if not user:
         return jsonify({'error': 'User not found'}), 404
+    if not user.is_public and _get_current_user_id_optional() != user.id:
+        return jsonify({'error': 'This profile is private'}), 403
 
     follows = Follow.query.filter_by(follower_id=user.id).all()
     following = []

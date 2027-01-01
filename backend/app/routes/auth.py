@@ -1,3 +1,4 @@
+import time
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import (
     create_access_token,
@@ -56,6 +57,19 @@ def register():
     return jsonify(_user_response(user)), 201
 
 
+# Recent failed logins per account and address, kept in this process's memory
+MAX_FAILURES, FAILURE_WINDOW = 10, 15 * 60
+_failures = {}
+
+
+def _recent_failures(key):
+    now = time.monotonic()
+    if len(_failures) > 10_000:  # forget old entries so memory stays small
+        for old in [k for k, times in _failures.items() if now - times[-1] > FAILURE_WINDOW]:
+            del _failures[old]
+    return [t for t in _failures.get(key, []) if now - t < FAILURE_WINDOW]
+
+
 # ── POST /api/auth/login ───────────────────────────────────────────────────
 @auth_bp.route('/login', methods=['POST'])
 def login():
@@ -66,6 +80,11 @@ def login():
     if not identifier or not password:
         return jsonify({'error': 'Please provide your username/email and password'}), 400
 
+    attempt = (identifier.lower(), request.remote_addr)
+    failures = _recent_failures(attempt)
+    if len(failures) >= MAX_FAILURES:
+        return jsonify({'error': 'Too many failed attempts. Please try again in 15 minutes.'}), 429
+
     # Find by email or username
     if '@' in identifier:
         user = User.query.filter_by(email=identifier.lower()).first()
@@ -73,7 +92,10 @@ def login():
         user = User.query.filter_by(username=identifier).first()
 
     if not user or not bcrypt.check_password_hash(user.password_hash, password):
+        _failures[attempt] = failures + [time.monotonic()]
         return jsonify({'error': 'Incorrect username/email or password'}), 401
+
+    _failures.pop(attempt, None)
 
     return jsonify(_user_response(user)), 200
 
@@ -100,6 +122,10 @@ def update_me():
 
     data = request.get_json(silent=True) or {}
     allowed = ['display_name', 'bio', 'avatar_url', 'github_url', 'linkedin_url', 'is_public']
+    for field in ('avatar_url', 'github_url', 'linkedin_url'):
+        # Links are shown to other people, so only web addresses are allowed
+        if data.get(field) and not re.match(r'https?://', str(data[field]), re.I):
+            return jsonify({'error': 'Links must start with http:// or https://'}), 400
     for field in allowed:
         if field in data:
             setattr(user, field, data[field])

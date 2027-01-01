@@ -25,6 +25,7 @@ interface UserProfile {
   rank: number;
   followers: number;
   following: number;
+  skills: { slug: string; name: string; status: string }[];
   is_following?: boolean;
   is_owner?: boolean;
 }
@@ -165,7 +166,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             <h2 className="text-xl font-bold text-white mb-2">Profile Unavailable</h2>
             <p className="text-slate-400 text-sm mb-6">{error || "User could not be found."}</p>
             <Link href="/challenges" className="btn-primary inline-flex items-center gap-2">
-              Browse Challenges →
+              <span>Browse Challenges →</span>
             </Link>
           </div>
         </div>
@@ -317,7 +318,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
               { label: "Problems Solved", value: user.total_solved, color: "#3b82f6" },
               { label: "Day Streak",      value: `🔥 ${user.current_streak}`, color: "#f59e0b" },
               { label: "Longest Streak",  value: `⚡ ${user.longest_streak}`, color: "#22c55e" },
-              { label: "Global Rank",     value: `#${user.rank}`, color: "#a855f7" },
+              { label: "Global Rank",     value: user.total_solved ? `#${user.rank}` : "—", color: "#a855f7" },
             ].map((s) => (
               <div key={s.label} className="glass rounded-2xl p-5 border border-blue-500/15 text-center">
                 <div className="text-2xl font-bold text-white">{s.value}</div>
@@ -325,6 +326,23 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
               </div>
             ))}
           </div>
+
+          {/* ── Skills ── */}
+          <section className="glass rounded-2xl p-6 mb-6 border border-blue-500/15">
+            <h2 className="text-white font-semibold text-base mb-4">Skills</h2>
+            {user.skills.length === 0 ? (
+              <p className="text-slate-400 text-sm">No skills yet. They appear here after joining a course, solving a challenge or passing a test.</p>
+            ) : (
+              <ul className="flex flex-wrap gap-3">
+                {user.skills.map(s => (
+                  <li key={s.slug} className="px-4 py-2 rounded-xl border border-blue-500/20">
+                    <span className="text-white text-sm font-medium block">{s.name}</span>
+                    <span className={`text-xs ${s.status === "Test passed" ? "text-green-400" : "text-slate-400"}`}>{s.status === "Test passed" && "✓ "}{s.status}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           {/* ── Difficulty Breakdown ── */}
           <div className="glass rounded-2xl p-5 mb-6 border border-blue-500/15">

@@ -90,20 +90,17 @@ def fetch_coursera_courses(max_courses=300, output_csv="ml/data/coursera_courses
                 difficulty = determine_difficulty(name, description)
 
                 base_id += 1
-                # Realistic rating between 4.6 and 4.9, review counts between 2,500 and 45,000
-                rating = round(4.6 + (hash(name) % 4) * 0.1, 1)
-                reviews = 2500 + abs(hash(name)) % 40000
-
                 courses.append({
                     "id": base_id,
                     "title": name,
                     "instructor": "Coursera Partner University",
                     "platform": "coursera",
-                    "rating": min(rating, 4.9),
-                    "reviews": reviews,
+                    # Coursera does not provide these, so they stay empty
+                    "rating": 0.0,
+                    "reviews": 0,
                     "price": 0.0,
                     "difficulty": difficulty,
-                    "duration": 20.0 + (abs(hash(name)) % 30),
+                    "duration": 0.0,
                     "tags": f"{tags}, Coursera, University Certified",
                     "description": description[:600],
                     "url": url,
