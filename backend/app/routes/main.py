@@ -20,7 +20,7 @@ def index():
 
 # With this many close matches, courses that are only loosely related are left out
 ENOUGH_CLOSE, FAIR_RELEVANCE = 20, 0.4
-PLATFORMS = ('udemy', 'coursera', 'youtube')
+PLATFORMS = ('udemy', 'coursera', 'youtube', 'ocw')
 
 
 def _optional_user_id():

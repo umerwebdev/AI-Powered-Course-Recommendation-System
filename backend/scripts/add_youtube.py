@@ -3,10 +3,11 @@
 Usage (from backend/):
     python scripts/add_youtube.py                     popular topics
     python scripts/add_youtube.py "ielts" "autocad"   your own topics, searched as deep as possible
+
+A topic uses 2 of the 100 free searches a day, or 6 when you name it yourself.
 """
 import os
 import sys
-import time
 
 from dotenv import load_dotenv
 
@@ -18,7 +19,7 @@ load_dotenv()
 from app import create_app, db
 from app.models.course import Course
 from app.services.skills import SKILLS, skill_name
-from app.services.youtube_service import ROUNDS, find_on_youtube
+from app.services.youtube_service import ROUNDS, YouTubeProblem, find_on_youtube, refresh_saved
 
 TOPICS = [skill_name(s) for s in SKILLS] + [
     # Technology
@@ -37,21 +38,31 @@ TOPICS = [skill_name(s) for s in SKILLS] + [
 ]
 
 
+PROBLEMS = {
+    'no_key': 'There is no YouTube key yet. Run ./run.sh youtube-key first.',
+    'bad_key': 'YouTube refused the key. Run ./run.sh youtube-key to enter it again.',
+    'limit': 'Today\'s free YouTube searches are used up. Run this again tomorrow to continue where it stopped.',
+    'failed': 'YouTube is not answering. Check your connection and run this again later.',
+}
+
+
 def main(topics, rounds):
     with create_app().app_context():
         from app.routes.main import engine
-        failed, total = 0, 0
+        total = 0
+        try:
+            print('Renewing saved courses...', flush=True)
+            result = refresh_saved(engine, lambda done, count: print(f'  {done} of {count}', flush=True) if done // 1000 > (done - 50) // 1000 else None)
+            print(f"Renewed {result['renewed']}, removed {result['removed']} that no longer exist.")
+        except YouTubeProblem as problem:
+            sys.exit(PROBLEMS[problem.status])
         for n, topic in enumerate(topics, 1):
             result = find_on_youtube(engine, topic, rounds, timeout=30)
-            total += result['added']
-            note = {'saved': 'already saved', 'failed': 'YouTube did not answer'}.get(result['status'], f"{result['added']} new")
-            print(f'[{n}/{len(topics)}] {topic}: {note}', flush=True)
-            failed = failed + 1 if result['status'] == 'failed' else 0
-            if failed == 3:
-                print('Stopped: YouTube is not answering. Check your connection and run this again later.')
+            if result['status'] in PROBLEMS:
+                print(PROBLEMS[result['status']])
                 break
-            if result['status'] == 'live':
-                time.sleep(1)  # do not flood YouTube
+            total += result['added']
+            print(f"[{n}/{len(topics)}] {topic}: " + ('already saved' if result['status'] == 'saved' else f"{result['added']} new"), flush=True)
         count = db.session.query(Course.id).filter_by(platform='youtube').count()
         print(f'Added {total} courses. You now have {count} from YouTube.')
 

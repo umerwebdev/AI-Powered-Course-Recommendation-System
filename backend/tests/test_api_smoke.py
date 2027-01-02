@@ -7,9 +7,9 @@ BACKEND = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 def test_catalogue_is_complete(app):
     from app.models.course import Course
     with app.app_context():
-        assert Course.query.count() == 4248
-        assert {p for (p,) in Course.query.with_entities(Course.platform).distinct()} == {
-            "udemy", "coursera", "youtube"}
+        counts = {p: Course.query.filter_by(platform=p).count() for p in ("udemy", "coursera", "youtube", "ocw")}
+        assert (counts["udemy"], counts["coursera"]) == (3668, 300)
+        assert counts["ocw"] > 2000 and counts["youtube"] >= 280
 
 
 def test_embeddings_match_catalogue():

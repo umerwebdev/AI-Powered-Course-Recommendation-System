@@ -1,59 +1,76 @@
 """Finds courses on YouTube for any topic, and keeps them searchable afterwards.
 
-Each round runs three YouTube searches side by side, for videos and for playlists. What they
-find is saved, so the next search for the topic is instant and also works without internet.
+Uses the official YouTube Data API with the key in YOUTUBE_API_KEY. A free key allows 100
+searches a day, and each round uses two: one for videos and one for playlists. What they find
+is saved, so the next search for the topic costs nothing and also works without internet.
+YouTube asks for saved details to be renewed at least every 30 days: see refresh_saved.
 """
 import hashlib
-import itertools
+import os
 import re
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timedelta
-from urllib.parse import quote_plus
 
 import numpy as np
+import requests
 from scipy.sparse import vstack
-from scrapetube.scrapetube import get_videos
 from sklearn.metrics.pairwise import cosine_similarity
 from sqlalchemy.exc import IntegrityError
 
 from ..models.course import Course, db
 from ..models.youtube import YouTubeDetails, YouTubeSearch
 
+API = 'https://www.googleapis.com/youtube/v3/'
 # Every round looks deeper into the topic
 ROUNDS = [
-    [('{} full course', 'video'), ('{} tutorial', 'video'), ('{} full course', 'playlist')],
-    [('{} advanced', 'video'), ('{} lectures', 'video'), ('{} lectures', 'playlist')],
-    [('{} for beginners', 'video'), ('{} explained', 'video'), ('{} tutorial', 'playlist')],
+    [('{} full course', 'video'), ('{} course', 'playlist')],
+    [('{} tutorial', 'video'), ('{} lectures', 'playlist')],
+    [('{} for beginners', 'video'), ('{} tutorial', 'playlist')],
 ]
-PER_SEARCH = 40  # two YouTube pages
-FRESH_FOR = timedelta(days=7)
+PER_SEARCH = 50  # the most the API gives for one search
+FRESH_FOR = timedelta(days=25)
 TIMEOUT = 8  # seconds
 MIN_HOURS = 0.2  # shorter videos are clips, not lessons
 MIN_VIDEOS = 3
 
-# YouTube's own codes for "only videos" and "only playlists", and the names of their entries
-_KINDS = {'video': ('CAASAhAB', 'videoRenderer'), 'playlist': ('CAASAhAD', 'lockupViewModel')}
+
+class YouTubeProblem(Exception):
+    """Why YouTube could not be asked: no_key, bad_key, limit (used up for today) or failed."""
+
+    def __init__(self, status, detail=''):
+        super().__init__(detail or status)
+        self.status = status
 
 
-# ── Reading YouTube's answers ────────────────────────────────────────────────
+# ── Asking YouTube ───────────────────────────────────────────────────────────
+def ask(resource, **params):
+    """One API request. The key goes in a header, so it never ends up in logs."""
+    key = os.environ.get('YOUTUBE_API_KEY', '').strip()
+    if not key:
+        raise YouTubeProblem('no_key')
+    try:
+        answer = requests.get(API + resource, params=params, headers={'X-goog-api-key': key}, timeout=TIMEOUT)
+        data = answer.json()
+    except (requests.RequestException, ValueError) as problem:
+        raise YouTubeProblem('failed', type(problem).__name__) from None
+    if answer.ok:
+        return data
+    error = data.get('error', {})
+    reasons = {e.get('reason') for e in error.get('errors', [])} | {d.get('reason') for d in error.get('details', [])}
+    if answer.status_code == 429 or reasons & {'quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded'}:
+        raise YouTubeProblem('limit', error.get('message', ''))
+    if answer.status_code in (400, 401, 403) and (
+            reasons & {'keyInvalid', 'API_KEY_INVALID', 'accessNotConfigured', 'SERVICE_DISABLED', 'forbidden',
+                       'API_KEY_SERVICE_BLOCKED', 'ipRefererBlocked', 'keyExpired'} or 'API key' in error.get('message', '')):
+        raise YouTubeProblem('bad_key', error.get('message', ''))
+    raise YouTubeProblem('failed', f"{answer.status_code} {error.get('message', '')}")
+
+
 def parse_hours(text):
-    """"3:14:29" as hours, or None for live streams and anything unclear."""
-    parts = (text or '').split(':')
-    if not 2 <= len(parts) <= 3 or not all(p.isdigit() for p in parts):
-        return None
-    seconds = 0
-    for part in parts:
-        seconds = seconds * 60 + int(part)
-    return round(seconds / 3600, 2)
-
-
-def parse_views(text):
-    """"219,032 views" or "1.2M views" as a number, or None."""
-    m = re.match(r'([\d.,]+)\s*([KMB])?\b', text or '', re.I)
-    if not m:
-        return None
-    number = float(m[1].replace(',', '').rstrip('.') or 0)
-    return int(number * {'K': 1e3, 'M': 1e6, 'B': 1e9}.get((m[2] or '').upper(), 1))
+    """"PT3H14M29S" as hours, or None for live streams and anything unclear."""
+    m = re.fullmatch(r'P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?', text or '')
+    days, hours, minutes, seconds = (int(g or 0) for g in m.groups()) if m else (0, 0, 0, 0)
+    return round(days * 24 + hours + minutes / 60 + seconds / 3600, 2) or None
 
 
 def level_from_title(title):
@@ -67,7 +84,7 @@ def level_from_title(title):
     return 'All Levels'
 
 
-_COURSE_WORDS = re.compile(r'\b(?:courses?|beginners?|basics?|full|complete|lessons?|learn|class(?:es)?|lectures?|roadmap|guide|'
+_COURSE_WORDS = re.compile(r'\b(?:courses?|beginners?|basics?|full (?:tutorial|series|playlist)|complete|lessons?|learn|class(?:es)?|lectures?|roadmap|guide|'
                            r'intro(?:duction)?|fundamentals|crash|boot ?camp|master ?class|chapter|part|how to|explained)\b', re.I)
 
 
@@ -82,61 +99,65 @@ def course_likeness(course):
     return 0.9 if long else 0.8
 
 
-def _text(node):
-    if isinstance(node, dict):
-        return node.get('simpleText') or ''.join(r.get('text', '') for r in node.get('runs', []))
-    return node or ''
+def _common(item):
+    about = item['snippet']
+    pictures = about.get('thumbnails') or {}
+    picture = next((pictures[size]['url'] for size in ('high', 'medium', 'default') if size in pictures), '')
+    return {'title': about['title'].strip(), 'channel': about.get('channelTitle', ''), 'image': picture,
+            'about': (about.get('description') or '').strip()[:1500]}
 
 
 def read_video(item):
-    hours = parse_hours(_text(item.get('lengthText')))
-    title = _text(item.get('title')).strip()
-    if not item.get('videoId') or len(title) < 5 or hours is None or hours < MIN_HOURS:
-        return None
-    return {'url': f"https://www.youtube.com/watch?v={item['videoId']}", 'title': title, 'hours': hours, 'videos': None,
-            'channel': _text(item.get('ownerText') or item.get('shortBylineText')).strip(),
-            'views': parse_views(_text(item.get('viewCountText')) or _text(item.get('shortViewCountText'))),
-            'image': item['videoId']}
+    views = item.get('statistics', {}).get('viewCount')
+    return {**_common(item), 'url': f"https://www.youtube.com/watch?v={item['id']}", 'videos': None,
+            'hours': parse_hours(item.get('contentDetails', {}).get('duration')),
+            'views': None if views is None else int(views)}
 
 
 def read_playlist(item):
-    if item.get('contentType') != 'LOCKUP_CONTENT_TYPE_PLAYLIST':
-        return None
-    data = item['metadata']['lockupMetadataViewModel']
-    title = data['title']['content'].strip()
-    picture = str(item.get('contentImage'))
-    count = re.search(r"'text': '([\d,]+) videos?'", picture)
-    image = re.search(r'ytimg\.com/vi/([\w-]{11})/', picture)
-    videos = int(count[1].replace(',', '')) if count else 0
-    if len(title) < 5 or videos < MIN_VIDEOS or not image:
-        return None
-    rows = data['metadata']['contentMetadataViewModel']['metadataRows']
-    channel = next((p['text']['content'] for row in rows for p in row.get('metadataParts', []) if 'text' in p), '')
-    return {'url': f"https://www.youtube.com/playlist?list={item['contentId']}", 'title': title, 'hours': None,
-            'videos': videos, 'channel': '' if channel == 'Playlist' else channel, 'views': None, 'image': image[1]}
+    return {**_common(item), 'url': f"https://www.youtube.com/playlist?list={item['id']}", 'hours': None,
+            'videos': item.get('contentDetails', {}).get('itemCount'), 'views': None}
+
+
+def details(ids, kind):
+    """Up to 50 videos or playlists by id. Private and deleted ones are missing from the answer."""
+    if kind == 'video':
+        data = ask('videos', part='snippet,contentDetails,statistics', id=','.join(ids), maxResults=50)
+        return [read_video(item) for item in data.get('items', [])]
+    data = ask('playlists', part='snippet,contentDetails', id=','.join(ids), maxResults=50)
+    return [read_playlist(item) for item in data.get('items', [])]
 
 
 def fetch(search, kind):
     """One YouTube search. Returns plain dictionaries and never touches the database."""
-    code, entry = _KINDS[kind]
-    items = get_videos(f'https://www.youtube.com/results?search_query={quote_plus(search)}&sp={code}',
-                       'https://www.youtube.com/youtubei/v1/search', 'contents', entry, PER_SEARCH, 0)
-    found = []
-    for item in itertools.islice(items, PER_SEARCH):
-        try:
-            course = read_video(item) if kind == 'video' else read_playlist(item)
-        except (KeyError, TypeError, AttributeError):
-            continue  # an entry in a form we do not know
-        if course:
-            found.append(course)
-    return found
+    only = {'videoDuration': 'long', 'videoEmbeddable': 'true'} if kind == 'video' else {}  # long: over 20 minutes
+    data = ask('search', part='id', q=search, type=kind, maxResults=PER_SEARCH, safeSearch='strict', **only)
+    ids = [item['id'][f'{kind}Id'] for item in data.get('items', []) if item.get('id', {}).get(f'{kind}Id')]
+    found = details(ids, kind) if ids else []
+    if kind == 'video':
+        return [c for c in found if (c['hours'] or 0) >= MIN_HOURS]
+    return [c for c in found if (c['videos'] or 0) >= MIN_VIDEOS]
 
 
 # ── Finding and saving ───────────────────────────────────────────────────────
+def _key(url):
+    """(id, kind) of a YouTube address."""
+    m = re.search(r'[?&](v|list)=([\w-]+)', url or '')
+    return (m[2], 'video' if m[1] == 'v' else 'playlist') if m else (None, None)
+
+
 def _course_id(url):
     """The same id every time for the same video or playlist."""
-    key = re.search(r'(?:v|list)=([\w-]+)', url)[1]
-    return 2_000_000 + int(hashlib.sha256(key.encode()).hexdigest(), 16) % 1_000_000_000
+    return 2_000_000 + int(hashlib.sha256(_key(url)[0].encode()).hexdigest(), 16) % 1_000_000_000
+
+
+def _fill(course, c):
+    """Copy YouTube's details onto a course."""
+    what = f"playlist of {c['videos']} videos" if c['videos'] else 'video'
+    course.title, course.instructor = c['title'][:200], (c['channel'] or 'YouTube Instructor')[:100]
+    course.reviews, course.duration, course.thumbnail = c['views'], c['hours'], c['image']
+    course.difficulty = level_from_title(c['title'])
+    course.description = c['about'] or f'A free YouTube {what}' + (f" by {c['channel']}." if c['channel'] else '.')
 
 
 def _save(engine, found):
@@ -150,21 +171,18 @@ def _save(engine, found):
         return 0
     vectors = engine.encode([c['title'] for c in new.values()])
     for (course_id, c), vector in zip(new.items(), vectors):
-        what = f"playlist of {c['videos']} videos" if c['videos'] else 'video'
-        db.session.add(Course(
-            id=course_id, title=c['title'][:200], instructor=(c['channel'] or 'YouTube Instructor')[:100],
-            platform='youtube', reviews=c['views'], price=0.0, difficulty=level_from_title(c['title']),
-            duration=c['hours'], thumbnail=f"https://i.ytimg.com/vi/{c['image']}/hqdefault.jpg",
-            tags='YouTube, Free Course', url=c['url'], subject='',
-            description=f"A free YouTube {what}" + (f" by {c['channel']}." if c['channel'] else '.')))
-        db.session.add(YouTubeDetails(course_id=course_id, videos=c['videos'], vector=vector.astype('float32').tobytes()))
+        course = Course(id=course_id, platform='youtube', price=0.0, tags='YouTube, Free Course', url=c['url'], subject='')
+        _fill(course, c)
+        db.session.add(course)
+        db.session.add(YouTubeDetails(course_id=course_id, videos=c['videos'], fetched_at=datetime.utcnow(),
+                                      vector=vector.astype('float32').tobytes()))
     return len(new)
 
 
-def find_on_youtube(engine, topic, rounds=1, timeout=TIMEOUT):
+def find_on_youtube(engine, topic, rounds=1, timeout=2 * TIMEOUT):
     """Look a topic up on YouTube unless that was done recently.
 
-    Returns {'status': 'live' | 'saved' | 'failed', 'added': n, 'rounds': n}.
+    Returns {'status': 'live' | 'saved' | 'no_key' | 'bad_key' | 'limit' | 'failed', 'added': n, 'rounds': n}.
     """
     topic = ' '.join(topic.lower().split())[:200]
     rounds = min(max(rounds, 1), len(ROUNDS))
@@ -180,9 +198,11 @@ def find_on_youtube(engine, topic, rounds=1, timeout=TIMEOUT):
     pool.shutdown(wait=False, cancel_futures=True)
     worked = [job for job in finished if not job.exception()]
     if not worked:
-        problem = next((job.exception() for job in finished), 'no answer in time')
-        print(f'YouTube search failed for "{topic}": {problem}')
-        return {'status': 'failed', 'added': 0, 'rounds': done}
+        problem = next((job.exception() for job in finished), YouTubeProblem('failed', 'no answer in time'))
+        status = problem.status if isinstance(problem, YouTubeProblem) else 'failed'
+        if status != 'no_key':
+            print(f'YouTube search failed for "{topic}": {status} {problem}')
+        return {'status': status, 'added': 0, 'rounds': done}
 
     try:
         added = _save(engine, [c for job in worked for c in job.result()])
@@ -193,6 +213,61 @@ def find_on_youtube(engine, topic, rounds=1, timeout=TIMEOUT):
         db.session.rollback()
         added = 0
     return {'status': 'live', 'added': added, 'rounds': rounds}
+
+
+# ── Renewing what was saved ──────────────────────────────────────────────────
+def _in_use(ids):
+    """Courses that a learner has joined, saved, tested or hidden."""
+    used = set()
+    for table in db.metadata.sorted_tables:
+        for column in table.columns:
+            if table.name != 'youtube_details' and any(f.target_fullname == 'course.id' for f in column.foreign_keys):
+                used |= {i for (i,) in db.session.query(column).filter(column.in_(ids))}
+    return used
+
+
+def refresh_saved(engine, tell=lambda done, total: None):
+    """Renew the details of saved videos older than FRESH_FOR from the official API.
+
+    One request covers 50 courses and does not count as a search. Videos that no longer exist
+    are deleted, unless a learner uses them. Returns {'renewed': n, 'removed': n}.
+    """
+    old = datetime.utcnow() - FRESH_FOR
+    rows = db.session.query(Course.id, Course.url).outerjoin(YouTubeDetails).filter(
+        Course.platform == 'youtube', (YouTubeDetails.fetched_at.is_(None)) | (YouTubeDetails.fetched_at < old)).all()
+    renewed = removed = done = 0
+    for kind in ('video', 'playlist'):
+        todo = [(i, _key(url)[0]) for i, url in rows if _key(url)[1] == kind]
+        for start in range(0, len(todo), 50):
+            batch = dict(todo[start:start + 50])
+            answers = {_key(c['url'])[0]: c for c in details(list(batch.values()), kind)}
+            courses = {c.id: c for c in Course.query.filter(Course.id.in_(batch))}
+            gone = {i for i, key in batch.items() if key not in answers}
+            gone -= _in_use(gone) if gone else set()
+
+            changed = [c for i, c in courses.items() if (new := answers.get(batch[i]))
+                       and (c.youtube is None or c.title != new['title'][:200])]
+            titles = [answers[batch[c.id]]['title'] for c in changed]
+            vectors = dict(zip([c.id for c in changed], engine.encode(titles))) if changed else {}
+            for i, course in courses.items():
+                if i in gone:
+                    db.session.delete(course)
+                    removed += 1
+                    continue
+                if not course.youtube:
+                    vector = vectors[i] if i in vectors else engine.encode([course.title])[0]
+                    course.youtube = YouTubeDetails(vector=vector.astype('float32').tobytes())
+                elif i in vectors:
+                    course.youtube.vector = vectors[i].astype('float32').tobytes()
+                if answer := answers.get(batch[i]):
+                    _fill(course, answer)
+                    course.youtube.videos = answer['videos']
+                    renewed += 1
+                course.youtube.fetched_at = datetime.utcnow()
+            db.session.commit()
+            done += len(batch)
+            tell(done, len(rows))
+    return {'renewed': renewed, 'removed': removed}
 
 
 # ── Searching what was saved ─────────────────────────────────────────────────
@@ -207,10 +282,10 @@ class SavedVideos:
         self.ids, self.vectors, self.words = [], None, None
 
     def _refresh(self):
-        saved = {i for (i,) in db.session.query(YouTubeDetails.course_id)}
+        catalogue = {int(i) for i in self.engine.df['id']}
+        saved = {i for (i,) in db.session.query(YouTubeDetails.course_id)} - catalogue
         if not set(self.ids) <= saved:
             self._forget()
-        catalogue = {int(i) for i in self.engine.df['id']}
 
         # Videos saved by earlier versions have no vector, and were labelled with the words
         # someone searched for instead of what the video is about
@@ -224,7 +299,7 @@ class SavedVideos:
 
         have = set(self.ids)
         rows = [r for r in db.session.query(YouTubeDetails.course_id, YouTubeDetails.vector, Course.title).join(Course)
-                if r.course_id not in have] if len(saved) + len(old) != len(have) else []
+                if r.course_id not in have and r.course_id not in catalogue] if len(saved) + len(old) != len(have) else []
         if rows:
             vectors = np.stack([np.frombuffer(r.vector, dtype='float32') for r in rows])
             words = self.engine.tfidf_vectorizer.transform([r.title for r in rows])

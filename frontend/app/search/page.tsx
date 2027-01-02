@@ -7,7 +7,7 @@ import CourseMatch from "../components/CourseMatch";
 import Navbar from "../components/Navbar";
 import { ApiError, api } from "@/lib/api";
 import { loginUrl, useAuth } from "@/lib/auth";
-import { Course, lengthLabel, platformColors, platformNames, popularity, priceLabel } from "@/lib/courses";
+import { Course, courseraSearchUrl, lengthLabel, platformColors, platformNames, popularity, priceLabel } from "@/lib/courses";
 import "./page.css";
 
 const modelDescriptions = {
@@ -19,11 +19,19 @@ const modelDescriptions = {
 /** The server sends at most this many */
 const MAX_RESULTS = 200;
 
+const youtubeMessages: Record<string, string> = {
+  saved: "Includes YouTube courses saved from an earlier search.",
+  failed: "YouTube could not be reached, so only saved videos are shown.",
+  limit: "Today's YouTube searches are used up, so only saved videos are shown. New searches work again tomorrow.",
+  no_key: "Showing saved YouTube courses. Searching for new ones needs a YouTube key.",
+  bad_key: "YouTube refused the site's key, so only saved videos are shown.",
+};
+
 interface SearchInfo {
   understood: { topic: string; level: string | null; max_price: number | null; max_hours: number | null };
   close_match: boolean;
   /** Null when YouTube was not part of the search */
-  youtube: { status: "live" | "saved" | "failed"; added: number; rounds: number; max_rounds: number } | null;
+  youtube: { status: string; added: number; rounds: number; max_rounds: number } | null;
   personal: boolean;
 }
 
@@ -39,7 +47,7 @@ function SearchPage() {
   const [findingMore, setFindingMore] = useState(false);
   const latest = useRef(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [platforms, setPlatforms] = useState({ youtube: true, coursera: true, udemy: true });
+  const [platforms, setPlatforms] = useState({ youtube: true, ocw: true, coursera: true, udemy: true });
   const [priceRange, setPriceRange] = useState(200);
   const [difficulty, setDifficulty] = useState("all");
   const [duration, setDuration] = useState("all");
@@ -128,10 +136,11 @@ function SearchPage() {
       
       // Difficulty filter
       if (difficulty !== "all") {
-        // Courses for all levels suit everyone
+        // Courses for all levels, or with another kind of level such as "Undergraduate", stay in
         const level = (c.difficulty || "").toLowerCase();
         const words = difficulty === "advanced" ? ["advanced", "expert"] : [difficulty];
-        if (!level.includes("all level") && !words.some(w => level.includes(w))) return false;
+        const known = ["beginner", "intermediate", "advanced", "expert"].some(w => level.includes(w));
+        if (known && !level.includes("all level") && !words.some(w => level.includes(w))) return false;
       }
 
       // Duration filter
@@ -206,6 +215,10 @@ function SearchPage() {
     router.replace("/search");
   };
 
+  // Asking again only helps when YouTube was reachable and there is more to look through
+  const canFindMore = Boolean(info?.youtube && results.length > 0 && (info.youtube.status === "failed"
+    || (["live", "saved"].includes(info.youtube.status) && info.youtube.rounds < info.youtube.max_rounds)));
+
   const ITEMS_PER_PAGE = 10;
   const totalPages = Math.ceil(results.length / ITEMS_PER_PAGE);
   const paginatedResults = results.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
@@ -235,7 +248,7 @@ function SearchPage() {
                   Search Filters
                 </h2>
                 <button onClick={() => {
-                  setPlatforms({ youtube: true, coursera: true, udemy: true });
+                  setPlatforms({ youtube: true, ocw: true, coursera: true, udemy: true });
                   setPriceRange(200);
                   setDifficulty("all");
                   setDuration("all");
@@ -255,10 +268,10 @@ function SearchPage() {
                       <label className="toggle-switch cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={platforms.youtube && platforms.coursera && platforms.udemy}
+                          checked={platforms.youtube && platforms.ocw && platforms.coursera && platforms.udemy}
                           onChange={(e) => {
                             const val = e.target.checked;
-                            setPlatforms({ youtube: val, coursera: val, udemy: val });
+                            setPlatforms({ youtube: val, ocw: val, coursera: val, udemy: val });
                           }}
                         />
                         <span className="toggle-slider"></span>
@@ -276,6 +289,21 @@ function SearchPage() {
                       </div>
                       <label className="toggle-switch cursor-pointer">
                         <input type="checkbox" checked={platforms.youtube} onChange={() => togglePlatform('youtube')} />
+                        <span className="toggle-slider"></span>
+                      </label>
+                    </label>
+
+                    {/* MIT OpenCourseWare */}
+                    <label className="flex items-center justify-between cursor-pointer group">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg flex items-center justify-center shadow-sm" style={{background:'rgba(20,184,166,0.25)'}}>
+                          <svg width="16" height="16" viewBox="0 0 32 32" fill="none"><path d="M4 7c4.5-1 8.5-.5 12 2 3.5-2.5 7.5-3 12-2v17c-4.5-1-8.5-.5-12 2-3.5-2.5-7.5-3-12-2V7zm12 2v17" stroke="#5eead4" strokeWidth="2.5" strokeLinejoin="round"/></svg>
+                        </div>
+                        <span className="text-sm text-slate-300 group-hover:text-white transition-colors">MIT OpenCourseWare</span>
+                        <span className="text-xs text-teal-300 font-medium">Free</span>
+                      </div>
+                      <label className="toggle-switch cursor-pointer">
+                        <input type="checkbox" checked={platforms.ocw} onChange={() => togglePlatform('ocw')} />
                         <span className="toggle-slider"></span>
                       </label>
                     </label>
@@ -487,9 +515,7 @@ function SearchPage() {
                     <p className="text-slate-400 text-sm">Query: "{urlQuery}" · Model: {currentModel === 'both' ? 'TF-IDF + Neural' : currentModel.toUpperCase()}{results.length < allFetchedResults.length ? ' · Filters applied' : ''}</p>
                     {info?.youtube && (
                       <p className="text-slate-400 text-sm" role="status">
-                        {info.youtube.status === "failed" ? "YouTube could not be reached, so only saved videos are shown."
-                          : info.youtube.status === "live" ? `Searched YouTube just now and added ${info.youtube.added} new courses.`
-                          : "Includes YouTube courses saved from an earlier search."}
+                        {info.youtube.status === "live" ? `Searched YouTube just now and added ${info.youtube.added} new courses.` : youtubeMessages[info.youtube.status]}
                       </p>
                     )}
                     {info?.personal && <p className="text-slate-400 text-sm">Ranked for you, using your <Link href="/goals" className="text-blue-400 hover:text-blue-300">goals</Link> and courses.</p>}
@@ -558,12 +584,19 @@ function SearchPage() {
                 ))}
               </div>
               
-              {!loading && results.length > 0 && info?.youtube && (info.youtube.status === "failed" || info.youtube.rounds < info.youtube.max_rounds) && (
-                <div className="text-center mt-6">
-                  <button onClick={findMore} disabled={findingMore} className="btn-ghost px-6 py-3 disabled:opacity-50">
-                    {findingMore ? "Searching YouTube…" : info.youtube.status === "failed" ? "Try YouTube again" : "Find more on YouTube"}
-                  </button>
+              {!loading && info && (canFindMore || platforms.coursera) && (
+                <div className="flex flex-wrap justify-center gap-3 mt-6">
+                  {canFindMore && <button onClick={findMore} disabled={findingMore} className="btn-ghost px-6 py-3 disabled:opacity-50">
+                    {findingMore ? "Searching YouTube…" : info.youtube?.status === "failed" ? "Try YouTube again" : "Find more on YouTube"}
+                  </button>}
+                  {platforms.coursera && <a href={courseraSearchUrl(info.understood.topic)} target="_blank" rel="noopener noreferrer" className="btn-ghost px-6 py-3">Search on Coursera ↗</a>}
                 </div>
+              )}
+
+              {!loading && results.some(c => c.platform === "youtube") && (
+                <p className="text-slate-500 text-xs text-center mt-6">
+                  YouTube courses are found with YouTube API Services. <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-300">YouTube Terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-300">Google Privacy Policy</a>
+                </p>
               )}
 
               {/* Pagination Controls */}

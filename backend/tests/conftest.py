@@ -14,6 +14,7 @@ def app(tmp_path_factory):
     os.chdir(BACKEND)  # data paths are relative to backend/
     db_file = tmp_path_factory.mktemp("db") / "test.db"
     os.environ["DATABASE_URL"] = f"sqlite:///{db_file}"
+    os.environ["YOUTUBE_API_KEY"] = ""
     os.environ["JWT_SECRET_KEY"] = "test-only-secret-that-is-at-least-32-bytes"
 
     from app import create_app

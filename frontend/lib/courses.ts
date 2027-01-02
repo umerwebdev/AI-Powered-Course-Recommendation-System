@@ -49,15 +49,18 @@ export const difficultyColors: Record<string, string> = {
   easy: "text-green-400", medium: "text-amber-400", hard: "text-red-400",
 };
 
-export const platformNames: Record<string, string> = { youtube: "YouTube", coursera: "Coursera", udemy: "Udemy" };
+export const platformNames: Record<string, string> = { youtube: "YouTube", ocw: "MIT OpenCourseWare", coursera: "Coursera", udemy: "Udemy" };
 
 export const platformColors: Record<string, string> = {
-  youtube: "platform-youtube", coursera: "platform-coursera", udemy: "platform-udemy",
+  youtube: "platform-youtube", ocw: "platform-ocw", coursera: "platform-coursera", udemy: "platform-udemy",
 };
 
 /** Coursera is the only platform whose prices are unknown. */
 export const priceLabel = (price?: number | null) =>
   price === 0 ? "Free" : price ? `$${price}` : "Price on Coursera";
+
+/** Coursera's own results, for its full catalogue */
+export const courseraSearchUrl = (topic: string) => `https://www.coursera.org/courses?query=${encodeURIComponent(topic)}`;
 
 export function popularity(course: Course): string {
   const short = (n: number) => n.toLocaleString("en", { notation: "compact" });

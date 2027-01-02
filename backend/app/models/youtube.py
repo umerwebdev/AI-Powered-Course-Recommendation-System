@@ -11,6 +11,8 @@ class YouTubeDetails(db.Model):
     videos    = db.Column(db.Integer)  # number of videos, for playlists only
     vector    = db.deferred(db.Column(db.LargeBinary, nullable=False))  # meaning of the title
 
+    fetched_at = db.Column(db.DateTime)  # when YouTube's API last gave these details
+
     # Loaded with the course, because every course list shows the number of videos
     course = db.relationship('Course', backref=db.backref('youtube', uselist=False, lazy='joined',
                                                           cascade='all, delete-orphan'))

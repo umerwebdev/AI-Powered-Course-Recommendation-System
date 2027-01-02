@@ -11,5 +11,4 @@ spacy
 joblib
 python-dotenv
 gunicorn
-scrapetube
 requests

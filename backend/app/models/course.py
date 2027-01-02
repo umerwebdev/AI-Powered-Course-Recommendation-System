@@ -28,7 +28,7 @@ class Course(db.Model):
         return None if self.platform == 'coursera' else (self.duration or None)
 
     def to_dict(self):
-        generic = self.instructor in ('Udemy Instructor', 'Coursera Partner University', 'YouTube Instructor')
+        generic = self.instructor in ('Udemy Instructor', 'Coursera Partner University', 'YouTube Instructor', 'MIT Instructor')
         return {
             'id': self.id,
             'title': self.title,
@@ -39,7 +39,7 @@ class Course(db.Model):
             'price': self.known_price,
             'difficulty': self.difficulty,
             'duration': self.known_duration,
-            'thumbnail': self.thumbnail,
+            'thumbnail': self.thumbnail or '/course-placeholder.svg',  # part of the frontend
             'tags': self.tags.split(', ') if self.tags else [],
             'description': self.description,
             'url': self.url,

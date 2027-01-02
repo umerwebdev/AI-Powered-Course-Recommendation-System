@@ -61,6 +61,17 @@ _ALLOWED = {
     'web development': set(SKILLS) - _MUSIC - _MONEY - {'photoshop', 'illustrator', 'blender', 'graphic-design'},
 }
 
+# MIT's topics decide which fields a title can belong to, so that "vector calculus" is not Illustrator
+_OCW_FIELDS = {
+    'computer science': set(SKILLS) - _MUSIC - _MONEY - {'photoshop', 'illustrator', 'graphic-design', 'wordpress', 'shopify'},
+    'probability and statistics': {'data-science', 'machine-learning'},
+    'information technology': {'databases', 'cybersecurity', 'data-science', 'programming', 'business'},
+    'economics': {'finance', 'data-science'},
+    'business': {'accounting', 'finance', 'business', 'data-science'},
+    'music': _MUSIC,
+    'graphic design': {'graphic-design', 'ui-ux'},
+}
+
 # Skills tested by writing code. The editor runs Python and JavaScript, so only skills that
 # use those languages belong here. Every other skill has a quiz.
 CODE_TESTS = {
@@ -92,6 +103,8 @@ def find_skills(title, tags='', subject='', platform=''):
     """Skill slugs for a course, main one first. Empty if its topic is unclear."""
     subject = (subject or '').lower()
     allowed = _ALLOWED.get(subject, SKILLS)
+    if platform == 'ocw':
+        allowed = set().union(*(_OCW_FIELDS.get(t, ()) for t in (tags or '').lower().split(', ')))
     # Platform labels are not topics, and the subject is only a fallback
     noise = {'youtube', 'coursera', 'free course', 'university certified', 'business', subject}
     tag_text = ' , '.join(t for t in (tags or '').lower().split(', ') if t not in noise)
@@ -100,7 +113,7 @@ def find_skills(title, tags='', subject='', platform=''):
     broad = {'web-development', 'programming', 'business', 'graphic-design', 'music', 'finance'}
     in_title.sort(key=lambda item: (item[1] in broad, item[0]))
     found = [s for _, s in in_title]
-    if platform == 'coursera':  # its stored tags and subjects are often wrong
+    if platform in ('coursera', 'ocw'):  # their tags are wrong or too broad
         return found[:4]
     found += [s for s, p in _PATTERNS.items() if s in allowed and s not in found and p.search(tag_text)]
     if not found:

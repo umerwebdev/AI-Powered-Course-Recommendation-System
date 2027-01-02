@@ -402,6 +402,11 @@ body {
   border: 1px solid rgba(255, 0, 0, 0.2);
 }
 
+.platform-ocw {
+  background: rgba(20, 184, 166, 0.12);
+  color: #5eead4;
+  border: 1px solid rgba(20, 184, 166, 0.25);
+}
 .platform-coursera {
   background: rgba(0, 86, 210, 0.12);
   color: #74b3ff;
